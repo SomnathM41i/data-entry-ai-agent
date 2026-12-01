@@ -65,6 +65,9 @@
                                 <a href="{{ route('entries.show', $job) }}" class="block truncate font-medium text-slate-900 hover:text-brand-600">
                                     {{ $job->original_name }}
                                 </a>
+                                @if ($job->source === App\Models\DataEntryJob::SOURCE_CLAUDE)
+                                    <span class="mt-1 inline-flex rounded-full bg-orange-50 px-2 py-0.5 text-xs font-medium text-orange-700">via Claude</span>
+                                @endif
                             </td>
                             <td class="hidden px-5 py-4 text-slate-600 md:table-cell">{{ $job->children_count ? $job->children_count . ' people' : ($job->profile?->fullName() ?? '—') }}</td>
                             @if ($isAdmin)<td class="hidden px-5 py-4 text-slate-600 lg:table-cell">{{ $job->user?->name ?? '—' }}</td>@endif

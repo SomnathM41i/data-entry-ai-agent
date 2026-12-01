@@ -6,11 +6,10 @@ use App\Exceptions\ExtractionFailed;
 use App\Models\DataEntryJob;
 use App\Services\BiodataReader;
 use App\Services\ClaudeExtractor;
-use App\Services\LookupMatcher;
+use App\Services\PeopleImporter;
 use App\Support\UsageLimit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class ProcessBiodataJob implements ShouldQueue
@@ -31,7 +30,7 @@ class ProcessBiodataJob implements ShouldQueue
         return [15, 60];
     }
 
-    public function handle(BiodataReader $reader, ClaudeExtractor $extractor, LookupMatcher $matcher, UsageLimit $limits): void
+    public function handle(BiodataReader $reader, ClaudeExtractor $extractor, PeopleImporter $importer, UsageLimit $limits): void
     {
         $this->entry->update(['status' => DataEntryJob::PROCESSING, 'attempts' => $this->attempts()]);
 
@@ -87,49 +86,8 @@ class ProcessBiodataJob implements ShouldQueue
 
         $this->entry->update(['status' => DataEntryJob::MATCHING]);
 
-        if (count($people) === 1) {
-            $this->entry->update([
-                'status' => DataEntryJob::EXTRACTED,
-                'person_label' => $people[0]['label'] ?? null,
-                'extracted_data' => $people[0],
-                'mapped_data' => $matcher->map($people[0]),
-                'processed_at' => now(),
-            ]);
-
-            return;
-        }
-
-        // Several biodatas in one file: one entry per person, each reviewed on its own.
-        // Only as many people as the daily limit still allows; the rest are skipped.
-        $allowed = $limits->peopleAllowed($this->entry->user);
-        $toRead = array_slice($people, 0, $allowed);
-        $skipped = count($people) - count($toRead);
-
-        DB::transaction(function () use ($people, $toRead, $skipped, $hadMore, $matcher) {
-            foreach ($toRead as $person) {
-                DataEntryJob::create([
-                    'user_id' => $this->entry->user_id,
-                    'parent_id' => $this->entry->id,
-                    'person_label' => $person['label'] ?? null,
-                    'original_name' => $this->entry->original_name,
-                    'file_path' => $this->entry->file_path,
-                    'mime_type' => $this->entry->mime_type,
-                    'file_size' => $this->entry->file_size,
-                    'model' => $this->entry->model,
-                    'status' => DataEntryJob::EXTRACTED,
-                    'extracted_data' => $person,
-                    'mapped_data' => $matcher->map($person),
-                    'processed_at' => now(),
-                ]);
-            }
-
-            $this->entry->update([
-                'status' => DataEntryJob::SPLIT,
-                // Everyone is kept here so a later re-upload can still reuse them
-                'extracted_data' => ['people' => $people, 'more' => $hadMore, 'skipped_for_limit' => $skipped],
-                'processed_at' => now(),
-            ]);
-        });
+        // Only as many people as the daily limit still allows; the rest are skipped
+        $importer->import($this->entry, $people, $hadMore, $limits->peopleAllowed($this->entry->user));
     }
 
     public function failed(?Throwable $e): void

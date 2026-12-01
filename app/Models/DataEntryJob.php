@@ -35,8 +35,15 @@ class DataEntryJob extends Model
         self::SPLIT => ['Several people', 'bg-violet-50 text-violet-700'],
     ];
 
+    public const SOURCE_UPLOAD = 'upload';
+    public const SOURCE_CLAUDE = 'claude';
+
+    protected $attributes = [
+        'source' => self::SOURCE_UPLOAD,
+    ];
+
     protected $fillable = [
-        'user_id', 'parent_id', 'person_label', 'original_name', 'file_path', 'mime_type', 'file_size', 'file_hash', 'status',
+        'user_id', 'parent_id', 'source', 'person_label', 'original_name', 'file_path', 'mime_type', 'file_size', 'file_hash', 'status',
         'extracted_data', 'mapped_data', 'final_data', 'profile_id', 'error', 'input_tokens', 'output_tokens', 'model', 'cost_usd', 'reused', 'attempts', 'processed_at',
     ];
 

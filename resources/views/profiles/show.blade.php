@@ -19,7 +19,7 @@
                     @if ($profile->creator) by {{ $profile->creator->name }} @endif
                 </p>
             </div>
-            @if ($profile->entry)
+            @if ($profile->entry?->file_path)
                 <a href="{{ route('entries.file', $profile->entry) }}" target="_blank" rel="noopener" class="btn-secondary shrink-0">View original biodata</a>
             @endif
         </div>

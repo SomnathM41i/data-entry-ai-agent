@@ -93,6 +93,14 @@
         <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
             {{-- Original biodata --}}
             <aside class="card hidden overflow-hidden lg:sticky lg:top-6 lg:block" data-preview>
+                @if ($job->source === App\Models\DataEntryJob::SOURCE_CLAUDE)
+                    <div class="grid h-64 place-items-center p-6 text-center">
+                        <div>
+                            <span class="inline-flex rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700">Sent from Claude chat</span>
+                            <p class="mt-3 text-sm text-slate-600">The original biodata is in your Claude conversation. Open it there to compare.</p>
+                        </div>
+                    </div>
+                @else
                 <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                     <p class="text-sm font-medium">Original biodata</p>
                     <a href="{{ route('entries.file', $job) }}" target="_blank" rel="noopener" class="text-sm font-medium text-brand-600 hover:text-brand-700">
@@ -110,6 +118,7 @@
                         </div>
                     @endif
                 </div>
+                @endif
             </aside>
 
             {{-- Extracted details --}}

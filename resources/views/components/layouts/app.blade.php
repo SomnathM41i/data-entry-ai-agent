@@ -31,6 +31,7 @@
                             'entries.create' => ['Upload', ['entries.create']],
                             'entries.index' => ['History', ['entries.index', 'entries.show', 'entries.review', 'entries.done']],
                             'profiles.index' => ['Profiles', ['profiles.*']],
+                            ...(auth()->user()->can('admin') ? ['claude.connect' => ['Connect Claude', ['claude.*']]] : []),
                         ] as $route => [$label, $activeOn])
                             @php $active = request()->routeIs(...$activeOn); @endphp
                             <a href="{{ route($route) }}" @class([

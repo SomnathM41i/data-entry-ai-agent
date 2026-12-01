@@ -155,3 +155,18 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
 Upload a fresh `public/build` if you changed CSS or JS.
+
+## Optional: add biodatas from Claude chat (admins, no API key)
+
+Admins with a Claude Pro (or higher) plan can send biodatas from their own
+Claude chat instead of using the API. The site must be online over HTTPS.
+
+1. Sign in as admin → **Connect Claude** → **Create link**. Copy the link
+   (shown once).
+2. claude.ai → **Settings → Connectors → Add custom connector**. Paste the
+   link as the URL.
+3. In a new chat, attach a biodata and type "Add this biodata". Claude
+   replies with review links.
+
+**Disconnect** or **Make a new link** on the same page stops the old link.
+`ANTHROPIC_API_KEY` can stay empty if you only use this route.

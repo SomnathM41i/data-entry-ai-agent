@@ -15,3 +15,14 @@ document.querySelectorAll('[data-busy-form]').forEach((form) =>
         button.textContent = 'Running…';
     }),
 );
+
+// Copy buttons: <button data-copy="#input-id">
+document.querySelectorAll('[data-copy]').forEach((button) =>
+    button.addEventListener('click', async () => {
+        const field = document.querySelector(button.dataset.copy);
+        await navigator.clipboard.writeText(field.value);
+        const label = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(() => (button.textContent = label), 2000);
+    }),
+);

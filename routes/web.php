@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\ConnectClaudeController;
 use App\Http\Controllers\DataEntryController;
 use App\Http\Controllers\DeployController;
 use App\Http\Controllers\ProfileController;
@@ -31,6 +32,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/profiles/{profile}', [ProfileController::class, 'show'])->name('profiles.show');
 
     Route::get('/entries/{job}/done', [DataEntryController::class, 'done'])->name('entries.done');
+
+    // Admins only: link the app to their own Claude account
+    Route::middleware('can:admin')->group(function () {
+        Route::get('/connect-claude', [ConnectClaudeController::class, 'show'])->name('claude.connect');
+        Route::post('/connect-claude', [ConnectClaudeController::class, 'store'])->name('claude.connect.create');
+        Route::delete('/connect-claude', [ConnectClaudeController::class, 'destroy'])->name('claude.connect.remove');
+    });
 });
 
 // Setup page for shared hosting. Switched off unless DEPLOY_KEY is set.
