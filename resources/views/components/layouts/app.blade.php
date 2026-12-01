@@ -26,12 +26,18 @@
             @auth
                 <div class="flex items-center gap-1 text-sm sm:gap-3">
                     <nav class="flex items-center gap-1">
-                        @foreach (['entries.create' => 'Upload', 'entries.index' => 'History'] as $route => $label)
+                        {{-- route => [label, pages where this link counts as active] --}}
+                        @foreach ([
+                            'entries.create' => ['Upload', ['entries.create']],
+                            'entries.index' => ['History', ['entries.index', 'entries.show', 'entries.review', 'entries.done']],
+                            'profiles.index' => ['Profiles', ['profiles.*']],
+                        ] as $route => [$label, $activeOn])
+                            @php $active = request()->routeIs(...$activeOn); @endphp
                             <a href="{{ route($route) }}" @class([
                                 'rounded-lg px-3 py-2 font-medium transition',
-                                'bg-slate-100 text-slate-900' => request()->routeIs($route),
-                                'text-slate-600 hover:text-slate-900' => ! request()->routeIs($route),
-                            ])>{{ $label }}</a>
+                                'bg-slate-100 text-slate-900' => $active,
+                                'text-slate-600 hover:text-slate-900' => ! $active,
+                            ]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
                         @endforeach
                     </nav>
                     <span class="hidden text-slate-600 sm:inline">{{ auth()->user()->name }}</span>

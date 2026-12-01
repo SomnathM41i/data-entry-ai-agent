@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Profile extends Model
 {
@@ -24,6 +26,23 @@ class Profile extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /** The upload this profile was saved from. */
+    public function entry(): HasOne
+    {
+        return $this->hasOne(DataEntryJob::class)->where('status', DataEntryJob::CONFIRMED);
+    }
+
+    /** Admins see every profile, staff only the ones they saved. */
+    public function scopeVisibleTo(Builder $query, User $user): Builder
+    {
+        return $user->role === 'admin' ? $query : $query->where('created_by', $user->id);
+    }
+
+    public function canBeViewedBy(User $user): bool
+    {
+        return $user->role === 'admin' || $this->created_by === $user->id;
     }
 
     public function fullName(): string

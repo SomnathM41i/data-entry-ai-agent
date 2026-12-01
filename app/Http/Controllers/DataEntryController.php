@@ -7,6 +7,7 @@ use App\Http\Requests\UploadBiodataRequest;
 use App\Jobs\ProcessBiodataJob;
 use App\Models\DataEntryJob;
 use App\Models\Profile;
+use App\Services\DuplicateChecker;
 use App\Support\ProfileForm;
 use App\Support\UsageLimit;
 use Illuminate\Http\Request;
@@ -119,24 +120,36 @@ class DataEntryController extends Controller
         ]);
     }
 
-    public function review(Request $request, DataEntryJob $job, ProfileForm $form)
+    public function review(Request $request, DataEntryJob $job, ProfileForm $form, DuplicateChecker $duplicates)
     {
         $this->authorizeJob($request, $job);
         abort_unless($job->status === DataEntryJob::EXTRACTED, 404);
+
+        $mapped = $job->mapped_data ?? [];
+
+        // Check what the user last submitted, or else what the AI read
+        $values = $request->old() ?: array_map(fn ($field) => $field['value'] ?? null, $mapped);
 
         return view('entries.review', [
             'job' => $job,
             'sections' => $form->sections(),
             'options' => $form->options(),
-            'mapped' => $job->mapped_data ?? [],
+            'mapped' => $mapped,
+            'duplicates' => $duplicates->find($values),
         ]);
     }
 
-    public function confirm(ConfirmProfileRequest $request, DataEntryJob $job, ProfileForm $form)
+    public function confirm(ConfirmProfileRequest $request, DataEntryJob $job, ProfileForm $form, DuplicateChecker $duplicates)
     {
         abort_unless($job->status === DataEntryJob::EXTRACTED, 404);
 
         $data = $request->validated();
+
+        // Possible duplicate: stop and let the user decide, unless they already chose "save anyway"
+        if (! $request->boolean('save_anyway') && $duplicates->find($data)->isNotEmpty()) {
+            return back()->withInput()->with('duplicate_check', true);
+        }
+
         [$columns, $details] = $form->split($data);
 
         DB::transaction(function () use ($job, $request, $data, $columns, $details) {
@@ -153,6 +166,25 @@ class DataEntryController extends Controller
         });
 
         return redirect()->route('entries.done', $job);
+    }
+
+    /**
+     * The person already has a profile, so this entry is closed without saving.
+     */
+    public function discard(Request $request, DataEntryJob $job)
+    {
+        $this->authorizeJob($request, $job);
+        abort_unless($job->status === DataEntryJob::EXTRACTED, 404);
+
+        $existing = $request->integer('profile_id') ?: null;
+        $job->update([
+            'status' => DataEntryJob::DUPLICATE,
+            'profile_id' => Profile::whereKey($existing)->exists() ? $existing : null,
+        ]);
+
+        return $job->parent_id
+            ? redirect()->route('entries.show', $job->parent_id)
+            : redirect()->route('entries.index')->with('status', 'Not saved: this person already has a profile.');
     }
 
     public function done(Request $request, DataEntryJob $job)

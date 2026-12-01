@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DataEntryController;
 use App\Http\Controllers\DeployController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\RequireDeployKey;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/entries/{job}/file', [DataEntryController::class, 'file'])->name('entries.file');
     Route::get('/entries/{job}/review', [DataEntryController::class, 'review'])->name('entries.review');
     Route::post('/entries/{job}/confirm', [DataEntryController::class, 'confirm'])->name('entries.confirm');
+    Route::post('/entries/{job}/discard', [DataEntryController::class, 'discard'])->name('entries.discard');
+    Route::get('/profiles', [ProfileController::class, 'index'])->name('profiles.index');
+    Route::get('/profiles/export', [ProfileController::class, 'export'])->name('profiles.export');
+    Route::get('/profiles/{profile}', [ProfileController::class, 'show'])->name('profiles.show');
+
     Route::get('/entries/{job}/done', [DataEntryController::class, 'done'])->name('entries.done');
 });
 

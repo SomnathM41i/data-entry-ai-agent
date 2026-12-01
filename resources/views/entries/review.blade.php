@@ -32,6 +32,60 @@
             </div>
         @endif
 
+        @if ($duplicates->isNotEmpty())
+            @php $strong = $duplicates->contains('strong', true); @endphp
+            <section @class([
+                'mt-6 rounded-2xl border p-5',
+                'border-red-200 bg-red-50/70' => $strong,
+                'border-amber-200 bg-amber-50/70' => ! $strong,
+            ]) role="alert">
+                <h2 @class(['font-semibold', 'text-red-900' => $strong, 'text-amber-900' => ! $strong])>
+                    {{ $strong ? 'This person may already have a profile' : 'A similar profile already exists' }}
+                </h2>
+                <p class="mt-1 text-sm text-slate-700">
+                    @if (session('duplicate_check'))
+                        Nothing was saved yet. Check the {{ Str::plural('profile', $duplicates->count()) }} below, then choose what to do.
+                    @else
+                        Check before saving, so the same person isn't added twice.
+                    @endif
+                </p>
+
+                <ul class="mt-4 space-y-2">
+                    @foreach ($duplicates as $match)
+                        @php $p = $match['profile']; @endphp
+                        <li class="flex flex-col gap-2 rounded-xl bg-white p-3 ring-1 ring-slate-200 sm:flex-row sm:items-center">
+                            <div class="min-w-0 flex-1">
+                                @if ($p->canBeViewedBy(auth()->user()))
+                                    <a href="{{ route('profiles.show', $p) }}" target="_blank" rel="noopener" class="font-medium text-slate-900 hover:text-brand-600">
+                                        {{ $p->fullName() }} <span class="text-slate-400">#{{ $p->id }}</span>
+                                    </a>
+                                @else
+                                    <p class="font-medium text-slate-900">{{ $p->fullName() }} <span class="text-slate-400">#{{ $p->id }}, saved by another user</span></p>
+                                @endif
+                                <p class="text-sm text-slate-500">
+                                    {{ collect([$p->dob?->format('d M Y'), $p->city ?: $p->district, $p->education])->filter()->implode(' · ') }}
+                                </p>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach ($match['reasons'] as $reason)
+                                    <span @class([
+                                        'rounded-full px-2 py-0.5 text-xs font-medium',
+                                        'bg-red-100 text-red-700' => $match['strong'],
+                                        'bg-amber-100 text-amber-800' => ! $match['strong'],
+                                    ])>{{ $reason }}</span>
+                                @endforeach
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <button type="submit" form="discard-form" class="btn-secondary">It's the same person, don't save</button>
+                    <button type="submit" name="save_anyway" value="1" class="btn-primary">Different person, save anyway</button>
+                </div>
+            </section>
+        @endif
+
         <button type="button" class="btn-secondary mt-6 w-full lg:hidden" data-preview-toggle aria-expanded="false">
             Show original biodata
         </button>
@@ -52,7 +106,7 @@
                         <iframe src="{{ route('entries.file', $job) }}" title="Uploaded biodata" class="h-full w-full"></iframe>
                     @else
                         <div class="grid h-full place-items-center p-6 text-center text-sm text-slate-500">
-                            Word files can't be previewed here. Use “Open full size” to download it.
+                            This file type can't be previewed here. Use “Open full size” to open it.
                         </div>
                     @endif
                 </div>
@@ -78,4 +132,11 @@
             </div>
         </div>
     </form>
+
+    @if ($duplicates->isNotEmpty())
+        <form id="discard-form" method="POST" action="{{ route('entries.discard', $job) }}" class="hidden">
+            @csrf
+            <input type="hidden" name="profile_id" value="{{ $duplicates->first()['profile']->id }}">
+        </form>
+    @endif
 </x-layouts.app>

@@ -7,6 +7,10 @@
         <a href="{{ route('entries.create') }}" class="btn-primary">Upload biodata</a>
     </div>
 
+    @if (session('status'))
+        <div class="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">{{ session('status') }}</div>
+    @endif
+
     @if ($today)
         <dl class="card mt-6 grid grid-cols-2 divide-slate-100 text-sm sm:grid-cols-4 sm:divide-x">
             @foreach ([
