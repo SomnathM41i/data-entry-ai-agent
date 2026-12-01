@@ -1,0 +1,30 @@
+# Data Entry AI Agent on Hostinger, installed at public_html/DT
+# (site address: https://dt.digitalji.in, a subdomain pointing at that folder).
+#
+# The whole Laravel project sits inside the web folder, so this file makes
+# sure only public/ is reachable. Everything else (.env with passwords,
+# .git, storage, vendor, app code) is refused.
+
+Options -Indexes
+
+# Fallback if mod_rewrite is ever off: never serve these files directly
+<FilesMatch "^(\.env.*|\.git.*|artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|.*\.md|.*\.log|.*\.sqlite)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Hidden files and folders: .env, .git, .htaccess ...
+    RewriteRule (^|/)\. - [F,L]
+
+    # Project folders that must never be served
+    RewriteRule ^(app|bootstrap|config|database|lang|node_modules|resources|routes|storage|tests|vendor)(/|$) - [F,L]
+
+    # Project files in this folder
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|[^/]+\.md)$ - [F,L]
+
+    # Everything else is served from public/ (public/.htaccess then hands
+    # requests to Laravel's index.php)
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
