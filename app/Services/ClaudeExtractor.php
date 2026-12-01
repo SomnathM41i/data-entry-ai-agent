@@ -78,11 +78,11 @@ class ClaudeExtractor
      * @param  array  $content  Content block from BiodataReader
      * @return array<string, ?string>
      */
-    public function extract(array $content): array
+    public function extract(array $content, ?string $model = null): array
     {
         try {
             $message = $this->client->beta->messages->create(
-                model: config('agent.anthropic.model'),
+                model: $model ?? config('agent.anthropic.model'),
                 maxTokens: 16000,
                 system: self::SYSTEM_PROMPT,
                 messages: [[

@@ -45,8 +45,11 @@ class ProcessBiodataJob implements ShouldQueue
             $extracted = $earlier->extracted_data;
             $this->entry->update(['reused' => true, 'input_tokens' => 0, 'output_tokens' => 0, 'cost_usd' => 0]);
         } else {
+            // The model picked on the upload screen, saved with the entry
+            $model = $this->entry->model ?? config('agent.anthropic.model');
+
             try {
-                $extracted = $extractor->extract($reader->contentBlock($this->entry));
+                $extracted = $extractor->extract($reader->contentBlock($this->entry), $model);
             } catch (ExtractionFailed $e) {
                 // Retrying won't help with these, so stop here
                 $this->fail($e);
@@ -54,7 +57,6 @@ class ProcessBiodataJob implements ShouldQueue
                 return;
             }
 
-            $model = config('agent.anthropic.model');
             $this->entry->update([
                 'input_tokens' => $extractor->lastUsage['input'],
                 'output_tokens' => $extractor->lastUsage['output'],

@@ -60,6 +60,72 @@
                 <p class="mt-3 text-sm text-missing">{{ $message }}</p>
             @enderror
 
+            @php
+                $inr = config('agent.usd_to_inr');
+                $money = fn (?float $usd) => '$' . number_format($usd, 3) . ' (₹' . number_format($usd * $inr, 2) . ')';
+                $selected = old('model', config('agent.anthropic.model'));
+            @endphp
+
+            <fieldset class="mt-6">
+                <legend class="label">AI model</legend>
+                <div class="grid gap-3 sm:grid-cols-3">
+                    @foreach ($models as $model)
+                        <label class="relative cursor-pointer rounded-xl border border-slate-200 p-4 transition hover:border-brand-500 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/50 has-[:checked]:ring-1 has-[:checked]:ring-brand-600">
+                            <input type="radio" name="model" value="{{ $model['id'] }}" class="sr-only" @checked($selected === $model['id']) data-model-input>
+                            <span class="block text-sm font-semibold">{{ $model['name'] }}</span>
+                            <span class="mt-0.5 block text-xs text-slate-500">{{ $model['note'] }}</span>
+                            <span class="mt-2 block text-xs font-medium text-slate-700">
+                                Photo ≈ {{ $money(array_sum($model['typical']['Photo']) / 2) }}
+                            </span>
+                        </label>
+                    @endforeach
+                </div>
+                @error('model')
+                    <p class="mt-2 text-sm text-missing">{{ $message }}</p>
+                @enderror
+            </fieldset>
+
+            {{-- Estimate for the chosen file, filled in by upload.js --}}
+            <div class="mt-4 rounded-xl bg-slate-50 p-4 text-sm"
+                 data-estimate='@json([
+                     'models' => collect($models)->keyBy('id')->map(fn ($m) => $m['prices']),
+                     'tokens' => config('agent.estimate'),
+                     'effort' => config('agent.anthropic.effort'),
+                     'inr' => $inr,
+                 ])'>
+                <p class="font-medium text-slate-800" data-estimate-text>Choose a file to see the estimated cost.</p>
+                <details class="mt-2 text-slate-600">
+                    <summary class="cursor-pointer text-xs font-medium text-brand-600">Typical cost per file type</summary>
+                    <table class="mt-3 w-full text-xs">
+                        <thead class="text-left text-slate-500">
+                            <tr>
+                                <th class="pb-2 font-medium">File</th>
+                                @foreach ($models as $model)
+                                    <th class="pb-2 text-right font-medium">{{ $model['name'] }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                            @foreach (array_keys($models[0]['typical']) as $type)
+                                <tr>
+                                    <td class="py-1.5">{{ $type }}</td>
+                                    @foreach ($models as $model)
+                                        @php [$low, $high] = $model['typical'][$type]; @endphp
+                                        <td class="py-1.5 text-right tabular-nums">
+                                            ${{ number_format($low, 3) }}–{{ number_format($high, 3) }}
+                                        </td>
+                                    @endforeach
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    <p class="mt-2 text-xs text-slate-500">
+                        File size in MB barely changes the price: photos are shrunk before sending, and PDFs are charged per page.
+                        Uploading the same file again is free.
+                    </p>
+                </details>
+            </div>
+
             <label class="mt-6 flex items-start gap-3 text-sm text-slate-600">
                 <input type="checkbox" name="consent" value="1" required @checked(old('consent'))
                        class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500" data-consent>

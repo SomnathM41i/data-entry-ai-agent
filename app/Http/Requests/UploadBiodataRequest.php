@@ -20,6 +20,7 @@ class UploadBiodataRequest extends FormRequest
         return [
             'biodata' => ['required', 'file', 'mimes:' . implode(',', config('agent.upload.mimes')), "max:$maxKb"],
             'consent' => ['accepted'],
+            'model' => ['nullable', 'in:' . implode(',', array_keys(config('agent.models')))],
         ];
     }
 
