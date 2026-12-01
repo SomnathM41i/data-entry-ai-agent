@@ -33,13 +33,34 @@ class ProcessBiodataJob implements ShouldQueue
     {
         $this->entry->update(['status' => DataEntryJob::PROCESSING, 'attempts' => $this->attempts()]);
 
-        try {
-            $extracted = $extractor->extract($reader->contentBlock($this->entry));
-        } catch (ExtractionFailed $e) {
-            // Retrying won't help with these, so stop here
-            $this->fail($e);
+        // The exact same file was read before: reuse that result, no AI call needed
+        $earlier = $this->entry->file_hash ? DataEntryJob::query()
+            ->where('file_hash', $this->entry->file_hash)
+            ->whereKeyNot($this->entry->id)
+            ->whereNotNull('extracted_data')
+            ->latest()
+            ->first() : null;
 
-            return;
+        if ($earlier) {
+            $extracted = $earlier->extracted_data;
+            $this->entry->update(['reused' => true, 'input_tokens' => 0, 'output_tokens' => 0, 'cost_usd' => 0]);
+        } else {
+            try {
+                $extracted = $extractor->extract($reader->contentBlock($this->entry));
+            } catch (ExtractionFailed $e) {
+                // Retrying won't help with these, so stop here
+                $this->fail($e);
+
+                return;
+            }
+
+            $model = config('agent.anthropic.model');
+            $this->entry->update([
+                'input_tokens' => $extractor->lastUsage['input'],
+                'output_tokens' => $extractor->lastUsage['output'],
+                'model' => $model,
+                'cost_usd' => DataEntryJob::priceOf($model, $extractor->lastUsage['input'], $extractor->lastUsage['output']),
+            ]);
         }
 
         $this->entry->update(['status' => DataEntryJob::MATCHING, 'extracted_data' => $extracted]);

@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\DataEntryJob;
+use App\Models\User;
+
+/**
+ * Daily upload limits: one per user, plus a cap for the whole site so a
+ * busy day can't run up an unexpected API bill.
+ */
+class UsageLimit
+{
+    public function limitFor(User $user): int
+    {
+        return $user->daily_limit ?? config('agent.limits.daily_per_user');
+    }
+
+    public function usedToday(User $user): int
+    {
+        return DataEntryJob::where('user_id', $user->id)->where('created_at', '>=', today())->count();
+    }
+
+    public function remaining(User $user): int
+    {
+        return max(0, $this->limitFor($user) - $this->usedToday($user));
+    }
+
+    /**
+     * Why this user can't upload right now, or null if they can.
+     */
+    public function blockReason(User $user): ?string
+    {
+        if ($this->remaining($user) === 0) {
+            return "You've reached today's limit of {$this->limitFor($user)} uploads. You can upload again tomorrow.";
+        }
+
+        $total = config('agent.limits.daily_total');
+        if ($total > 0 && DataEntryJob::where('created_at', '>=', today())->count() >= $total) {
+            return 'The daily upload limit for everyone has been reached. Please try again tomorrow.';
+        }
+
+        return null;
+    }
+}

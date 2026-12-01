@@ -32,8 +32,8 @@ class DataEntryJob extends Model
     ];
 
     protected $fillable = [
-        'user_id', 'original_name', 'file_path', 'mime_type', 'file_size', 'status',
-        'extracted_data', 'mapped_data', 'final_data', 'profile_id', 'error', 'attempts', 'processed_at',
+        'user_id', 'original_name', 'file_path', 'mime_type', 'file_size', 'file_hash', 'status',
+        'extracted_data', 'mapped_data', 'final_data', 'profile_id', 'error', 'input_tokens', 'output_tokens', 'model', 'cost_usd', 'reused', 'attempts', 'processed_at',
     ];
 
     protected function casts(): array
@@ -43,7 +43,31 @@ class DataEntryJob extends Model
             'mapped_data' => 'array',
             'final_data' => 'array',
             'processed_at' => 'datetime',
+            'reused' => 'boolean',
         ];
+    }
+
+    /**
+     * Cost of one AI call in USD, or null if we have no price for the model.
+     */
+    public static function priceOf(string $model, int $inputTokens, int $outputTokens): ?float
+    {
+        $prices = config("agent.prices.$model");
+
+        return $prices ? round(($inputTokens * $prices[0] + $outputTokens * $prices[1]) / 1_000_000, 5) : null;
+    }
+
+    /**
+     * "$0.0123 (≈ ₹1.05)" for display.
+     */
+    public static function formatCost(?float $usd): string
+    {
+        if ($usd === null) {
+            return '—';
+        }
+
+        return '$' . number_format($usd, $usd < 1 ? 4 : 2)
+            . ' (≈ ₹' . number_format($usd * config('agent.usd_to_inr'), 2) . ')';
     }
 
     public function user(): BelongsTo

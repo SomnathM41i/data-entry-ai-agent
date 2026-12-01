@@ -8,6 +8,7 @@ use App\Jobs\ProcessBiodataJob;
 use App\Models\DataEntryJob;
 use App\Models\Profile;
 use App\Support\ProfileForm;
+use App\Support\UsageLimit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -28,12 +29,26 @@ class DataEntryController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('entries.index', ['jobs' => $jobs, 'isAdmin' => $user->role === 'admin']);
+        $isAdmin = $user->role === 'admin';
+
+        return view('entries.index', [
+            'jobs' => $jobs,
+            'isAdmin' => $isAdmin,
+            // Admins see today's AI usage so cost stays visible
+            'today' => $isAdmin ? DataEntryJob::where('created_at', '>=', today())
+                ->selectRaw('count(*) as uploads, sum(reused) as reused, coalesce(sum(input_tokens), 0) as input, coalesce(sum(output_tokens), 0) as output, coalesce(sum(cost_usd), 0) as cost')
+                ->first() : null,
+            'monthCost' => $isAdmin ? (float) DataEntryJob::where('created_at', '>=', now()->startOfMonth())->sum('cost_usd') : null,
+        ]);
     }
 
-    public function create()
+    public function create(Request $request, UsageLimit $limits)
     {
-        return view('entries.create');
+        return view('entries.create', [
+            'remaining' => $limits->remaining($request->user()),
+            'limit' => $limits->limitFor($request->user()),
+            'blocked' => $limits->blockReason($request->user()),
+        ]);
     }
 
     public function store(UploadBiodataRequest $request)
@@ -48,6 +63,7 @@ class DataEntryController extends Controller
             'file_path' => $path,
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
+            'file_hash' => hash_file('sha256', $file->getRealPath()),
         ]);
 
         ProcessBiodataJob::dispatch($job);

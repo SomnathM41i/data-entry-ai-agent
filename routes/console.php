@@ -37,3 +37,17 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=170 --max-ti
 Schedule::call(fn () => Cache::put('agent:cron_last_run', now(), now()->addDay()))->everyMinute();
 
 Schedule::command('agent:prune')->dailyAt('03:00');
+
+Artisan::command('user:limit {email} {limit? : Uploads per day; leave out to use the default}', function (string $email, ?int $limit = null) {
+    $user = User::where('email', $email)->first();
+    if (! $user) {
+        $this->error('No user with that email.');
+
+        return 1;
+    }
+
+    $user->update(['daily_limit' => $limit]);
+    $this->info($limit === null
+        ? "$email now uses the default limit (" . config('agent.limits.daily_per_user') . ' per day).'
+        : "$email can now upload $limit biodatas per day.");
+})->purpose("Set a user's daily upload limit");

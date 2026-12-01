@@ -7,6 +7,23 @@
         <a href="{{ route('entries.create') }}" class="btn-primary">Upload biodata</a>
     </div>
 
+    @if ($today)
+        <dl class="card mt-6 grid grid-cols-2 divide-slate-100 text-sm sm:grid-cols-4 sm:divide-x">
+            @foreach ([
+                ['Uploads today', number_format($today->uploads) . (config('agent.limits.daily_total') ? ' / ' . config('agent.limits.daily_total') : ''), ($today->reused ?? 0) . ' reused for free'],
+                ['Tokens today', number_format($today->input + $today->output), number_format($today->input) . ' in · ' . number_format($today->output) . ' out'],
+                ['AI cost today', '$' . number_format($today->cost, 2), '≈ ₹' . number_format($today->cost * config('agent.usd_to_inr'), 2)],
+                ['AI cost this month', '$' . number_format($monthCost, 2), '≈ ₹' . number_format($monthCost * config('agent.usd_to_inr'), 2)],
+            ] as [$label, $value, $note])
+                <div class="px-5 py-4">
+                    <dt class="text-slate-500">{{ $label }}</dt>
+                    <dd class="mt-1 text-lg font-semibold tabular-nums">{{ $value }}</dd>
+                    <dd class="text-xs text-slate-500 tabular-nums">{{ $note }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    @endif
+
     <form method="GET" class="mt-6 flex flex-col gap-3 sm:flex-row">
         <input type="search" name="q" value="{{ request('q') }}" placeholder="Search by file name" class="input sm:max-w-xs" aria-label="Search by file name">
         <select name="status" class="input sm:w-48" aria-label="Filter by status" onchange="this.form.submit()">
@@ -32,6 +49,7 @@
                         <th class="hidden px-5 py-3 md:table-cell">Profile</th>
                         @if ($isAdmin)<th class="hidden px-5 py-3 lg:table-cell">Uploaded by</th>@endif
                         <th class="px-5 py-3">Status</th>
+                        @if ($isAdmin)<th class="hidden px-5 py-3 text-right xl:table-cell">AI cost</th>@endif
                         <th class="hidden px-5 py-3 sm:table-cell">Date</th>
                     </tr>
                 </thead>
@@ -49,6 +67,19 @@
                             <td class="px-5 py-4">
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium {{ $color }}">{{ $label }}</span>
                             </td>
+                            @if ($isAdmin)
+                                <td class="hidden whitespace-nowrap px-5 py-4 text-right tabular-nums text-slate-600 xl:table-cell">
+                                    @if ($job->reused)
+                                        <span title="Same file was read before">Reused</span>
+                                    @elseif ($job->input_tokens !== null)
+                                        <span title="{{ number_format($job->input_tokens) }} in · {{ number_format($job->output_tokens) }} out tokens · {{ $job->model }}">
+                                            {{ App\Models\DataEntryJob::formatCost($job->cost_usd !== null ? (float) $job->cost_usd : null) }}
+                                        </span>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                            @endif
                             <td class="hidden whitespace-nowrap px-5 py-4 text-slate-500 sm:table-cell" title="{{ $job->created_at->format('d M Y, h:i A') }}">
                                 {{ $job->created_at->diffForHumans() }}
                             </td>

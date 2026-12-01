@@ -11,8 +11,16 @@
             </p>
         </div>
 
+        @if ($blocked)
+            <div class="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+                {{ $blocked }}
+            </div>
+        @endif
+
         <form method="POST" action="{{ route('entries.store') }}" enctype="multipart/form-data"
-              class="card mt-8 p-6 sm:p-8" data-upload-form>
+              @class(['card mt-8 p-6 sm:p-8', 'pointer-events-none opacity-50' => $blocked])
+              @if ($blocked) inert @endif
+              data-upload-form>
             @csrf
 
             <label for="biodata" data-dropzone
@@ -64,7 +72,11 @@
                 <p class="mt-2 text-sm text-missing">{{ $message }}</p>
             @enderror
 
-            <button type="submit" class="btn-primary mt-6 w-full py-3 text-base" disabled data-submit>
+            <p class="mt-6 text-center text-xs text-slate-500">
+                {{ $remaining }} of {{ $limit }} uploads left today
+            </p>
+
+            <button type="submit" class="btn-primary mt-3 w-full py-3 text-base" disabled data-submit>
                 <span data-submit-label>Read biodata</span>
                 <svg class="hidden h-5 w-5 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true" data-spinner>
                     <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" class="opacity-25"/>

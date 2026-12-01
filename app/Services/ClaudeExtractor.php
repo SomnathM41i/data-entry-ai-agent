@@ -71,6 +71,9 @@ class ClaudeExtractor
     {
     }
 
+    /** Tokens used by the last extract() call, saved for cost tracking. */
+    public array $lastUsage = ['input' => 0, 'output' => 0];
+
     /**
      * @param  array  $content  Content block from BiodataReader
      * @return array<string, ?string>
@@ -87,7 +90,7 @@ class ClaudeExtractor
                     'content' => [$content, ['type' => 'text', 'text' => 'Fill in the form from this biodata.']],
                 ]],
                 outputConfig: [
-                    'effort' => 'medium',
+                    'effort' => config('agent.anthropic.effort'),
                     'format' => ['type' => 'json_schema', 'schema' => $this->schema()],
                 ],
                 // If the model declines, the API retries on a fallback model in the same call
@@ -101,6 +104,13 @@ class ClaudeExtractor
             throw new ExtractionFailed('The AI could not open this file. Try a clearer photo or a PDF.');
         }
         // Rate limits, timeouts and server errors are left to bubble up so the job retries.
+
+        $this->lastUsage = [
+            'input' => $message->usage->inputTokens
+                + ($message->usage->cacheReadInputTokens ?? 0)
+                + ($message->usage->cacheCreationInputTokens ?? 0),
+            'output' => $message->usage->outputTokens,
+        ];
 
         if ($message->stopReason === 'refusal') {
             throw new ExtractionFailed('The AI could not process this file.');

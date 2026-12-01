@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\UsageLimit;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UploadBiodataRequest extends FormRequest
 {
@@ -18,6 +20,17 @@ class UploadBiodataRequest extends FormRequest
         return [
             'biodata' => ['required', 'file', 'mimes:' . implode(',', config('agent.upload.mimes')), "max:$maxKb"],
             'consent' => ['accepted'],
+        ];
+    }
+
+    public function after(UsageLimit $limits): array
+    {
+        return [
+            function (Validator $validator) use ($limits) {
+                if ($reason = $limits->blockReason($this->user())) {
+                    $validator->errors()->add('biodata', $reason);
+                }
+            },
         ];
     }
 
