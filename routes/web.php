@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DataEntryController;
+use App\Http\Controllers\DeployController;
+use App\Http\Middleware\RequireDeployKey;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -23,4 +25,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/entries/{job}/review', [DataEntryController::class, 'review'])->name('entries.review');
     Route::post('/entries/{job}/confirm', [DataEntryController::class, 'confirm'])->name('entries.confirm');
     Route::get('/entries/{job}/done', [DataEntryController::class, 'done'])->name('entries.done');
+});
+
+// Setup page for shared hosting. Switched off unless DEPLOY_KEY is set.
+Route::middleware(RequireDeployKey::class)->prefix('deploy')->name('deploy.')->group(function () {
+    Route::get('/unlock', [DeployController::class, 'login'])->name('login');
+    Route::post('/unlock', [DeployController::class, 'unlock'])->name('unlock');
+    Route::get('/', [DeployController::class, 'index'])->name('index');
+    Route::post('/run/{action}', [DeployController::class, 'run'])->name('run');
+    Route::post('/admin', [DeployController::class, 'createAdmin'])->name('admin');
+    Route::post('/lock', [DeployController::class, 'lock'])->name('lock');
 });

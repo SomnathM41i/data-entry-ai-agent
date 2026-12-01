@@ -13,6 +13,25 @@ reads any waiting biodatas and stops before the next minute.
 The result: a biodata starts processing within a minute of upload. The
 processing screen keeps polling, so users just see it move on by itself.
 
+## No SSH? Use the deploy page
+
+Steps 4 (composer) still needs to happen somewhere: run
+`composer install --no-dev --optimize-autoloader` on your computer and
+upload the `vendor` folder with the code. Then, instead of steps 7's
+commands:
+
+1. Set a long random `DEPLOY_KEY` in `.env` (e.g. 48 characters).
+2. Open `https://yourdomain.com/deploy` and enter the key.
+3. The page checks PHP, extensions, upload limit, folders, database,
+   API key and cron, and shows what is missing.
+4. Click through: **Create tables → Load dropdown lists → Create admin →
+   Speed up**.
+5. When done, remove `DEPLOY_KEY` from `.env` and click **Speed up** once
+   more. The page then returns 404.
+
+Without `DEPLOY_KEY` the page doesn't exist at all. Wrong keys are
+limited to 5 tries per 5 minutes.
+
 ## 1. Check the hosting
 
 - PHP **8.2 or newer** (hPanel → Advanced → PHP Configuration)
@@ -82,6 +101,8 @@ DB_USERNAME=u123_agent
 DB_PASSWORD=...
 
 QUEUE_CONNECTION=database
+SESSION_DRIVER=file
+CACHE_STORE=file
 ANTHROPIC_API_KEY=sk-ant-...
 ```
 

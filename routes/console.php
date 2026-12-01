@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schedule;
 
 use function Laravel\Prompts\password;
@@ -31,5 +32,8 @@ Artisan::command('user:create', function () {
 Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=170 --max-time=55')
     ->everyMinute()
     ->withoutOverlapping(5);
+
+// Lets the deploy page show whether cron is running
+Schedule::call(fn () => Cache::put('agent:cron_last_run', now(), now()->addDay()))->everyMinute();
 
 Schedule::command('agent:prune')->dailyAt('03:00');

@@ -13,6 +13,9 @@ return [
         'folder' => 'biodata',
     ],
 
+    // Secret for the /deploy page. Empty = page is switched off (404).
+    'deploy_key' => env('DEPLOY_KEY'),
+
     // Raw files and AI output are deleted after this many days
     'retention_days' => (int) env('AGENT_RETENTION_DAYS', 60),
 ];
