@@ -15,9 +15,9 @@ processing screen keeps polling, so users just see it move on by itself.
 
 ## No SSH? Use the deploy page
 
-Steps 4 (composer) still needs to happen somewhere: run
+Step 4 (composer) still needs to happen somewhere: run
 `composer install --no-dev --optimize-autoloader` on your computer and
-upload the `vendor` folder with the code. Then, instead of steps 7's
+upload the `vendor` folder with the code. Then, instead of step 7's
 commands:
 
 1. Set a long random `DEPLOY_KEY` in `.env` (e.g. 48 characters).
