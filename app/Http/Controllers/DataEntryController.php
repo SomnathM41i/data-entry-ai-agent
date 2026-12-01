@@ -20,8 +20,11 @@ class DataEntryController extends Controller
         $user = $request->user();
         $status = $request->query('status');
 
+        // One row per upload; people found inside a file are opened from its group page
         $jobs = DataEntryJob::query()
+            ->whereNull('parent_id')
             ->with(['user:id,name', 'profile:id,first_name,middle_name,last_name'])
+            ->withCount('children')
             ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
             ->when(in_array($status, DataEntryJob::STATUSES, true), fn ($q) => $q->where('status', $status))
             ->when($request->query('q'), fn ($q, $term) => $q->where('original_name', 'like', "%{$term}%"))
@@ -35,7 +38,7 @@ class DataEntryController extends Controller
             'jobs' => $jobs,
             'isAdmin' => $isAdmin,
             // Admins see today's AI usage so cost stays visible
-            'today' => $isAdmin ? DataEntryJob::where('created_at', '>=', today())
+            'today' => $isAdmin ? DataEntryJob::whereNull('parent_id')->where('created_at', '>=', today())
                 ->selectRaw('count(*) as uploads, sum(reused) as reused, coalesce(sum(input_tokens), 0) as input, coalesce(sum(output_tokens), 0) as output, coalesce(sum(cost_usd), 0) as cost')
                 ->first() : null,
             'monthCost' => $isAdmin ? (float) DataEntryJob::where('created_at', '>=', now()->startOfMonth())->sum('cost_usd') : null,
@@ -89,6 +92,10 @@ class DataEntryController extends Controller
         return match ($job->status) {
             DataEntryJob::EXTRACTED => redirect()->route('entries.review', $job),
             DataEntryJob::CONFIRMED => redirect()->route('entries.done', $job),
+            DataEntryJob::SPLIT => view('entries.group', [
+                'job' => $job,
+                'people' => $job->children()->with('profile')->get(),
+            ]),
             default => view('entries.show', ['job' => $job]),
         };
     }
@@ -104,7 +111,11 @@ class DataEntryController extends Controller
             'status' => $job->status,
             'done' => $job->isDone(),
             'error' => $job->status === DataEntryJob::FAILED ? $job->error : null,
-            'review_url' => $job->status === DataEntryJob::EXTRACTED ? route('entries.review', $job) : null,
+            'review_url' => match ($job->status) {
+                DataEntryJob::EXTRACTED => route('entries.review', $job),
+                DataEntryJob::SPLIT => route('entries.show', $job),
+                default => null,
+            },
         ]);
     }
 

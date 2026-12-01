@@ -39,7 +39,7 @@ class UploadBiodataRequest extends FormRequest
     {
         return [
             'biodata.required' => 'Please choose a biodata file.',
-            'biodata.mimes' => 'Only PDF, Word (.docx) or photo (JPG, PNG) files are supported.',
+            'biodata.mimes' => 'Only PDF, Word (.docx), text (.txt) or photo (JPG, PNG) files are supported.',
             'biodata.max' => 'The file is too large. Maximum size is ' . config('agent.upload.max_mb') . ' MB.',
             'consent.accepted' => 'Please allow the AI to read your biodata.',
         ];

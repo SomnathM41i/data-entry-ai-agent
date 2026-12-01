@@ -62,7 +62,7 @@
                                     {{ $job->original_name }}
                                 </a>
                             </td>
-                            <td class="hidden px-5 py-4 text-slate-600 md:table-cell">{{ $job->profile?->fullName() ?? '—' }}</td>
+                            <td class="hidden px-5 py-4 text-slate-600 md:table-cell">{{ $job->children_count ? $job->children_count . ' people' : ($job->profile?->fullName() ?? '—') }}</td>
                             @if ($isAdmin)<td class="hidden px-5 py-4 text-slate-600 lg:table-cell">{{ $job->user?->name ?? '—' }}</td>@endif
                             <td class="px-5 py-4">
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-medium {{ $color }}">{{ $label }}</span>

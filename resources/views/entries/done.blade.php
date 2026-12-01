@@ -23,6 +23,11 @@
             @endforeach
         </dl>
 
-        <a href="{{ route('entries.create') }}" class="btn-primary mt-8 w-full py-3">Upload another biodata</a>
+        @if ($job->parent_id)
+            <a href="{{ route('entries.show', $job->parent_id) }}" class="btn-primary mt-8 w-full py-3">Back to the other people in this file</a>
+            <a href="{{ route('entries.create') }}" class="btn-secondary mt-3 w-full py-3">Upload another file</a>
+        @else
+            <a href="{{ route('entries.create') }}" class="btn-primary mt-8 w-full py-3">Upload another biodata</a>
+        @endif
     </div>
 </x-layouts.app>

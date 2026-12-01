@@ -18,7 +18,12 @@ class UsageLimit
 
     public function usedToday(User $user): int
     {
-        return DataEntryJob::where('user_id', $user->id)->where('created_at', '>=', today())->count();
+        // Each person counts once: a file with 3 biodatas uses 3 uploads.
+        // The upload row itself only counts until it is split into people.
+        return DataEntryJob::where('user_id', $user->id)
+            ->where('created_at', '>=', today())
+            ->where('status', '!=', DataEntryJob::SPLIT)
+            ->count();
     }
 
     public function remaining(User $user): int
@@ -36,7 +41,7 @@ class UsageLimit
         }
 
         $total = config('agent.limits.daily_total');
-        if ($total > 0 && DataEntryJob::where('created_at', '>=', today())->count() >= $total) {
+        if ($total > 0 && DataEntryJob::where('created_at', '>=', today())->where('status', '!=', DataEntryJob::SPLIT)->count() >= $total) {
             return 'The daily upload limit for everyone has been reached. Please try again tomorrow.';
         }
 

@@ -26,6 +26,10 @@ class BiodataReader
         return match (true) {
             $job->mime_type === 'application/pdf' => $this->pdfBlock($disk->get($job->file_path)),
             in_array($job->mime_type, self::IMAGE_TYPES, true) => $this->imageBlock($disk->get($job->file_path), $job->mime_type),
+            $job->mime_type === 'text/plain' => [
+                'type' => 'text',
+                'text' => "Biodata (from a text file):\n\n" . $this->plainText($disk->get($job->file_path)),
+            ],
             default => [
                 'type' => 'text',
                 'text' => "Biodata (from a Word file):\n\n" . $this->docxText($disk->path($job->file_path)),
@@ -68,17 +72,27 @@ class BiodataReader
             ob_start();
             imagejpeg($resized, null, 85);
             [$bytes, $mime] = [ob_get_clean(), 'image/jpeg'];
-            imagedestroy($resized);
-        }
-
-        if ($image !== false) {
-            imagedestroy($image);
         }
 
         return [
             'type' => 'image',
             'source' => ['type' => 'base64', 'media_type' => $mime, 'data' => base64_encode($bytes)],
         ];
+    }
+
+    private function plainText(string $bytes): string
+    {
+        // Text copied from WhatsApp or old editors may not be UTF-8
+        if (! mb_check_encoding($bytes, 'UTF-8')) {
+            $bytes = mb_convert_encoding($bytes, 'UTF-8', 'Windows-1252');
+        }
+
+        $text = trim($bytes);
+        if (mb_strlen($text) < 20) {
+            throw new ExtractionFailed('This text file is almost empty.');
+        }
+
+        return $text;
     }
 
     /**

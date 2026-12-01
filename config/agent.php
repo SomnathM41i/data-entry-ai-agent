@@ -61,7 +61,9 @@ return [
         // Uploads for the whole site per day, protects the API bill. 0 = no cap
         'daily_total' => (int) env('AGENT_DAILY_TOTAL_LIMIT', 200),
         // Longer PDFs are almost never a biodata and cost a lot to read
-        'max_pdf_pages' => (int) env('AGENT_MAX_PDF_PAGES', 5),
+        'max_pdf_pages' => (int) env('AGENT_MAX_PDF_PAGES', 10),
+        // Biodatas read from one file; anything beyond this is left out
+        'max_people_per_file' => 5,
         // Photos are shrunk to this long edge before sending; the AI
         // doesn't read more detail than this anyway
         'image_max_px' => 1568,
@@ -69,7 +71,7 @@ return [
 
     'upload' => [
         'max_mb' => (int) env('AGENT_MAX_UPLOAD_MB', 10),
-        'mimes' => ['pdf', 'docx', 'jpg', 'jpeg', 'png', 'webp'],
+        'mimes' => ['pdf', 'docx', 'jpg', 'jpeg', 'png', 'webp', 'txt'],
         'disk' => 'local',          // storage/app/private, never public
         'folder' => 'biodata',
     ],

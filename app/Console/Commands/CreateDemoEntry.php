@@ -121,7 +121,6 @@ class CreateDemoEntry extends Command
 
         ob_start();
         imagepng($img);
-        imagedestroy($img);
 
         return ob_get_clean();
     }

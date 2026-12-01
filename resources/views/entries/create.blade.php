@@ -26,7 +26,7 @@
             <label for="biodata" data-dropzone
                    class="group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 px-6 py-12 text-center transition hover:border-brand-500 hover:bg-brand-50/40">
                 <input id="biodata" name="biodata" type="file" class="sr-only"
-                       accept=".pdf,.docx,.jpg,.jpeg,.png,.webp" required data-file-input>
+                       accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp" required data-file-input>
 
                 <div data-empty-state>
                     <span class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 transition group-hover:ring-brand-200">
@@ -38,7 +38,7 @@
                         <span class="text-brand-600">Choose a file</span> or drag it here
                     </p>
                     <p class="mt-1 text-sm text-slate-500">
-                        PDF, Word (.docx) or photo · up to {{ config('agent.upload.max_mb') }} MB
+                        PDF, Word, text file or photo · 1 to 5 biodatas per file · up to {{ config('agent.upload.max_mb') }} MB
                     </p>
                 </div>
 

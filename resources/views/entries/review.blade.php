@@ -14,7 +14,7 @@
             <div>
                 <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Review profile</h1>
                 <p class="mt-1.5 text-sm text-slate-600">
-                    Check the details the AI filled in from <span class="font-medium text-slate-800">{{ $job->original_name }}</span>.
+                    Check the details the AI filled in from <span class="font-medium text-slate-800">{{ $job->original_name }}</span>@if ($job->person_label) <span class="text-slate-500">({{ $job->person_label }})</span>@endif.
                 </p>
             </div>
             <div class="flex flex-wrap gap-2 text-xs font-medium">

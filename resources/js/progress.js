@@ -8,6 +8,7 @@ const STEP_STATES = {
     extracted: ['done', 'done', 'done', 'done'],
     confirmed: ['done', 'done', 'done', 'done'],
     duplicate: ['done', 'done', 'done', 'done'],
+    split: ['done', 'done', 'done', 'done'],
     failed: ['done', 'failed', 'pending', 'pending'],
 };
 const POLL_MS = 2500;

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DataEntryJob extends Model
 {
@@ -14,10 +15,12 @@ class DataEntryJob extends Model
     public const CONFIRMED = 'confirmed';
     public const FAILED = 'failed';
     public const DUPLICATE = 'duplicate';
+    // An upload that held several biodatas; each person is a child entry
+    public const SPLIT = 'split';
 
     public const STATUSES = [
         self::UPLOADED, self::PROCESSING, self::MATCHING, self::EXTRACTED,
-        self::CONFIRMED, self::FAILED, self::DUPLICATE,
+        self::CONFIRMED, self::FAILED, self::DUPLICATE, self::SPLIT,
     ];
 
     /** Label and badge colour shown in the list. */
@@ -29,10 +32,11 @@ class DataEntryJob extends Model
         self::CONFIRMED => ['Saved', 'bg-green-50 text-green-700'],
         self::FAILED => ['Failed', 'bg-red-50 text-red-700'],
         self::DUPLICATE => ['Duplicate', 'bg-red-50 text-red-700'],
+        self::SPLIT => ['Several people', 'bg-violet-50 text-violet-700'],
     ];
 
     protected $fillable = [
-        'user_id', 'original_name', 'file_path', 'mime_type', 'file_size', 'file_hash', 'status',
+        'user_id', 'parent_id', 'person_label', 'original_name', 'file_path', 'mime_type', 'file_size', 'file_hash', 'status',
         'extracted_data', 'mapped_data', 'final_data', 'profile_id', 'error', 'input_tokens', 'output_tokens', 'model', 'cost_usd', 'reused', 'attempts', 'processed_at',
     ];
 
@@ -78,6 +82,27 @@ class DataEntryJob extends Model
     public function profile(): BelongsTo
     {
         return $this->belongsTo(Profile::class);
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('id');
+    }
+
+    /**
+     * Everyone the AI read from this file. A single-person upload stores
+     * the person directly; a split upload stores ['people' => [...]].
+     */
+    public function people(): array
+    {
+        $data = $this->extracted_data ?? [];
+
+        return isset($data['people']) ? $data['people'] : ($data ? [$data] : []);
     }
 
     /**

@@ -48,7 +48,7 @@ class ProcessBiodataJobTest extends TestCase
 
     public function test_successful_extraction_is_ready_for_review(): void
     {
-        $this->fakeExtractor(fn ($mock) => $mock->andReturn(['first_name' => 'Rahul', 'religion' => 'Hindu']));
+        $this->fakeExtractor(fn ($mock) => $mock->andReturn([['label' => 'Page 1', 'first_name' => 'Rahul', 'religion' => 'Hindu']]));
 
         ProcessBiodataJob::dispatchSync($this->entry);
 

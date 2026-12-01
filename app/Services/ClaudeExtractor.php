@@ -65,6 +65,13 @@ class ClaudeExtractor
         - Keep values short. Copy height and income exactly as written; another system converts them.
         - The person is the bride or groom the biodata is for, not a parent or relative.
         - Set is_biodata to false if the document is clearly not a marriage biodata.
+
+        One file can hold more than one biodata:
+        - Each different bride or groom is one entry in "people", in reading order.
+        - One person's biodata spread over several pages is still one entry.
+        - Never mix details from different people. If you can't tell whose a detail is, leave it null.
+        - Return at most 5 people. If there are more, set more_than_five to true.
+        - Give each person a short label so staff can find them, e.g. "Rahul Patil, page 2" or "Top left photo".
         TXT;
 
     public function __construct(private Client $client)
@@ -74,9 +81,12 @@ class ClaudeExtractor
     /** Tokens used by the last extract() call, saved for cost tracking. */
     public array $lastUsage = ['input' => 0, 'output' => 0];
 
+    /** True when the last file had more people than we read. */
+    public bool $lastHadMore = false;
+
     /**
      * @param  array  $content  Content block from BiodataReader
-     * @return array<string, ?string>
+     * @return list<array<string, ?string>>  One entry per person, each with a 'label'
      */
     public function extract(array $content, ?string $model = null): array
     {
@@ -87,7 +97,7 @@ class ClaudeExtractor
                 system: self::SYSTEM_PROMPT,
                 messages: [[
                     'role' => 'user',
-                    'content' => [$content, ['type' => 'text', 'text' => 'Fill in the form from this biodata.']],
+                    'content' => [$content, ['type' => 'text', 'text' => 'Fill in the form for every biodata in this file.']],
                 ]],
                 outputConfig: [
                     'effort' => config('agent.anthropic.effort'),
@@ -129,26 +139,44 @@ class ClaudeExtractor
         if (! is_array($data ?? null)) {
             throw new \RuntimeException('Claude returned no JSON.');
         }
-        if (($data['is_biodata'] ?? true) === false) {
+        $people = array_slice($data['people'] ?? [], 0, config('agent.limits.max_people_per_file'));
+
+        if (($data['is_biodata'] ?? true) === false || $people === []) {
             throw new ExtractionFailed("This file doesn't look like a biodata. Please check you uploaded the right file.");
         }
 
-        unset($data['is_biodata']);
+        $this->lastHadMore = (bool) ($data['more_than_five'] ?? false)
+            || count($data['people']) > config('agent.limits.max_people_per_file');
 
-        return array_map(fn ($v) => is_string($v) && trim($v) !== '' ? trim($v) : null, $data);
+        return array_map(
+            fn (array $person) => array_map(fn ($v) => is_string($v) && trim($v) !== '' ? trim($v) : null, $person),
+            $people,
+        );
     }
 
     private function schema(): array
     {
-        $properties = ['is_biodata' => ['type' => 'boolean']];
+        $person = ['label' => ['type' => 'string', 'description' => 'Short label to find this person in the file']];
         foreach (self::FIELDS as $name => $description) {
-            $properties[$name] = ['type' => ['string', 'null'], 'description' => $description];
+            $person[$name] = ['type' => ['string', 'null'], 'description' => $description];
         }
 
         return [
             'type' => 'object',
-            'properties' => $properties,
-            'required' => array_keys($properties),
+            'properties' => [
+                'is_biodata' => ['type' => 'boolean'],
+                'more_than_five' => ['type' => 'boolean'],
+                'people' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => $person,
+                        'required' => array_keys($person),
+                        'additionalProperties' => false,
+                    ],
+                ],
+            ],
+            'required' => ['is_biodata', 'more_than_five', 'people'],
             'additionalProperties' => false,
         ];
     }
