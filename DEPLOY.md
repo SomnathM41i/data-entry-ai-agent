@@ -51,7 +51,8 @@ Node isn't available on shared hosting, so build the CSS/JS locally:
 npm run build
 ```
 
-This creates `public/build`, which you upload with the rest of the code.
+This creates `public/build`. It is committed to git, so `git pull` on the
+server brings it. After changing CSS or JS, run `npm run build` and commit.
 
 ## 4. Upload the code
 
