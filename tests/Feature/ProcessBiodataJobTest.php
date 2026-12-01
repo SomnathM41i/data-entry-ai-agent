@@ -75,4 +75,14 @@ class ProcessBiodataJobTest extends TestCase
         $setup($mock->shouldReceive('extract')->once());
         $this->app->instance(ClaudeExtractor::class, $mock);
     }
+
+    public function test_old_files_are_deleted_after_retention_period(): void
+    {
+        $this->entry->forceFill(['created_at' => now()->subDays(config('agent.retention_days') + 1)])->save();
+
+        $this->artisan('agent:prune')->assertSuccessful();
+
+        Storage::disk('local')->assertMissing('biodata/a.png');
+        $this->assertSame('', $this->entry->fresh()->file_path);
+    }
 }

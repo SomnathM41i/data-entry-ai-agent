@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\select;
@@ -21,3 +22,14 @@ Artisan::command('user:create', function () {
 
     $this->info("User $email created.");
 })->purpose('Create a staff or admin account');
+
+/*
+ * Shared hosting has no always-running worker, so cron runs
+ * `php artisan schedule:run` every minute and this picks up queued
+ * biodatas. --max-time keeps each run inside the one-minute window.
+ */
+Schedule::command('queue:work --stop-when-empty --tries=3 --timeout=170 --max-time=55')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
+Schedule::command('agent:prune')->dailyAt('03:00');
