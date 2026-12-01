@@ -23,6 +23,8 @@
             @endforeach
         </dl>
 
+        <div class="mt-4">@include('profiles.partials.matrimonial-status')</div>
+
         @if ($job->parent_id)
             <a href="{{ route('entries.show', $job->parent_id) }}" class="btn-primary mt-8 w-full py-3">Back to the other people in this file</a>
             <a href="{{ route('entries.create') }}" class="btn-secondary mt-3 w-full py-3">Upload another file</a>

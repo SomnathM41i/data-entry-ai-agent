@@ -64,6 +64,23 @@ return [
             ]) : [],
         ],
 
+        // The existing matrimonial website's database. Lists are read from it and
+        // saved profiles are added to its `register` table as new members.
+        // Not strict, to match how that site itself writes rows.
+        'matrimonial' => [
+            'driver' => 'mysql',
+            'host' => env('MATRIMONIAL_DB_HOST'),
+            'port' => env('MATRIMONIAL_DB_PORT', '3306'),
+            'database' => env('MATRIMONIAL_DB_DATABASE'),
+            'username' => env('MATRIMONIAL_DB_USERNAME'),
+            'password' => env('MATRIMONIAL_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

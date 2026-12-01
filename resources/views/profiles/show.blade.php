@@ -14,7 +14,7 @@
             <div class="min-w-0 flex-1">
                 <h1 class="text-2xl font-semibold tracking-tight">{{ $profile->fullName() }}</h1>
                 <p class="mt-1 text-sm text-slate-600">
-                    Profile #{{ $profile->id }}
+                    Profile #{{ $profile->id }}@if ($profile->matri_id) · <span class="font-medium text-slate-800">{{ $profile->matri_id }}</span>@endif
                     · saved {{ $profile->created_at->format('d M Y') }}
                     @if ($profile->creator) by {{ $profile->creator->name }} @endif
                 </p>
@@ -23,6 +23,12 @@
                 <a href="{{ route('entries.file', $profile->entry) }}" target="_blank" rel="noopener" class="btn-secondary shrink-0">View original biodata</a>
             @endif
         </div>
+
+        @if (session('status'))
+            <div class="mt-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700" role="status">{{ session('status') }}</div>
+        @endif
+
+        <div class="mt-6">@include('profiles.partials.matrimonial-status')</div>
 
         <div class="mt-8 space-y-6">
             @foreach ($sections as $section)

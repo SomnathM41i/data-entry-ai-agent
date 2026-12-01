@@ -8,6 +8,7 @@ use App\Jobs\ProcessBiodataJob;
 use App\Models\DataEntryJob;
 use App\Models\Profile;
 use App\Services\DuplicateChecker;
+use App\Services\MatrimonialRegister;
 use App\Support\ProfileForm;
 use App\Support\UsageLimit;
 use Illuminate\Http\Request;
@@ -129,7 +130,7 @@ class DataEntryController extends Controller
         ]);
     }
 
-    public function confirm(ConfirmProfileRequest $request, DataEntryJob $job, ProfileForm $form, DuplicateChecker $duplicates)
+    public function confirm(ConfirmProfileRequest $request, DataEntryJob $job, ProfileForm $form, DuplicateChecker $duplicates, MatrimonialRegister $register)
     {
         abort_unless($job->status === DataEntryJob::EXTRACTED, 404);
 
@@ -142,7 +143,12 @@ class DataEntryController extends Controller
 
         [$columns, $details] = $form->split($data);
 
-        DB::transaction(function () use ($job, $request, $data, $columns, $details) {
+        // The income as written ("9 LPA") gives the matrimonial site an exact amount
+        if (filled($job->extracted_data['income'] ?? null)) {
+            $details['income_text'] = $job->extracted_data['income'];
+        }
+
+        $profile = DB::transaction(function () use ($job, $request, $data, $columns, $details) {
             $profile = Profile::create($columns + [
                 'details' => $details ?: null,
                 'created_by' => $request->user()->id,
@@ -153,7 +159,15 @@ class DataEntryController extends Controller
                 'final_data' => $data,
                 'profile_id' => $profile->id,
             ]);
+
+            return $profile;
         });
+
+        // Also add the member to the matrimonial website. Failures are kept on the
+        // profile (with a "try again" button) and never undo the save above.
+        if ($register->enabled()) {
+            $register->sync($profile);
+        }
 
         return redirect()->route('entries.done', $job);
     }

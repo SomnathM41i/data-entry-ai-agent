@@ -170,3 +170,27 @@ Claude chat instead of using the API. The site must be online over HTTPS.
 
 **Disconnect** or **Make a new link** on the same page stops the old link.
 `ANTHROPIC_API_KEY` can stay empty if you only use this route.
+
+## Connecting the matrimonial website database
+
+Saved profiles can also be added as members of the existing matrimonial
+site. Add to `.env` (values from that site's `sys_dbconnection.php`):
+
+```
+MATRIMONIAL_DB_HOST=
+MATRIMONIAL_DB_DATABASE=
+MATRIMONIAL_DB_USERNAME=
+MATRIMONIAL_DB_PASSWORD="..."   # quote it if it contains #
+MATRIMONIAL_SYNC=true
+```
+
+Then copy that site's dropdown lists once (and again whenever they change):
+
+```bash
+php artisan matrimonial:sync-lists
+```
+
+New members are created with `profile_approve = No`, so they appear on the
+site only after an admin approves them there. If someone with the same
+mobile or email is already registered, that member is linked instead.
+Set `MATRIMONIAL_SYNC=false` to stop adding members at any time.

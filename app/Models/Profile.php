@@ -13,6 +13,7 @@ class Profile extends Model
         'first_name', 'middle_name', 'last_name', 'gender', 'dob', 'mobile', 'email',
         'religion', 'caste', 'marital_status', 'height_cm', 'education', 'occupation',
         'income', 'city', 'district', 'state', 'details', 'created_by',
+        'matri_id', 'register_id', 'matched_existing', 'synced_at', 'sync_error',
     ];
 
     protected function casts(): array
@@ -20,6 +21,8 @@ class Profile extends Model
         return [
             'dob' => 'date',
             'details' => 'array',
+            'synced_at' => 'datetime',
+            'matched_existing' => 'boolean',
         ];
     }
 

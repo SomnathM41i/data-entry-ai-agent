@@ -9,6 +9,16 @@ return [
         'effort' => env('ANTHROPIC_EFFORT', 'low'),
     ],
 
+    // The existing matrimonial website (connection "matrimonial" in database.php)
+    'matrimonial' => [
+        // Saving a profile also creates the member there
+        'sync' => (bool) env('MATRIMONIAL_SYNC', false),
+        'prefix' => 'SV',   // MatriID = prefix + register.ID, e.g. SV5191
+        // register.Height is a code: 1 = 4'0", 2 = 4'1" ... 37 = 7'0".
+        // Worked out from member data (average male code 20 = 5'7").
+        'height_code_offset' => 47,
+    ],
+
     // USD per million tokens [input, output], from Anthropic's price list.
     // Update here if prices change.
     'prices' => [

@@ -30,6 +30,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profiles', [ProfileController::class, 'index'])->name('profiles.index');
     Route::get('/profiles/export', [ProfileController::class, 'export'])->name('profiles.export');
     Route::get('/profiles/{profile}', [ProfileController::class, 'show'])->name('profiles.show');
+    Route::post('/profiles/{profile}/sync', [ProfileController::class, 'sync'])->name('profiles.sync');
 
     Route::get('/entries/{job}/done', [DataEntryController::class, 'done'])->name('entries.done');
 

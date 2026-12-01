@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Profile;
+use App\Services\MatrimonialRegister;
 use App\Support\ProfileForm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -37,6 +38,21 @@ class ProfileController extends Controller
             'sections' => $form->sections(),
             'values' => $values,
         ]);
+    }
+
+    /**
+     * "Try again" after the matrimonial website couldn't be reached.
+     */
+    public function sync(Request $request, Profile $profile, MatrimonialRegister $register)
+    {
+        abort_unless($profile->canBeViewedBy($request->user()), 404);
+        abort_unless($register->enabled() && ! $profile->matri_id, 404);
+
+        $register->sync($profile);
+
+        return back()->with('status', $profile->matri_id
+            ? "Added to the matrimonial website as {$profile->matri_id}."
+            : $profile->sync_error);
     }
 
     /**
