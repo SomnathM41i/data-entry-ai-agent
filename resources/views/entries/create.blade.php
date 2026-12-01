@@ -87,12 +87,7 @@
 
             {{-- Estimate for the chosen file, filled in by upload.js --}}
             <div class="mt-4 rounded-xl bg-slate-50 p-4 text-sm"
-                 data-estimate='@json([
-                     'models' => collect($models)->keyBy('id')->map(fn ($m) => $m['prices']),
-                     'tokens' => config('agent.estimate'),
-                     'effort' => config('agent.anthropic.effort'),
-                     'inr' => $inr,
-                 ])'>
+                 data-estimate="{{ json_encode($estimate) }}">
                 <p class="font-medium text-slate-800" data-estimate-text>Choose a file to see the estimated cost.</p>
                 <details class="mt-2 text-slate-600">
                     <summary class="cursor-pointer text-xs font-medium text-brand-600">Typical cost per file type</summary>
