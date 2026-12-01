@@ -6,6 +6,7 @@ use App\Models\DataEntryJob;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -16,6 +17,7 @@ class DataEntryTest extends TestCase
     public function test_upload_creates_job_and_opens_progress_screen(): void
     {
         Storage::fake('local');
+        Queue::fake();
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->post('/entries', [

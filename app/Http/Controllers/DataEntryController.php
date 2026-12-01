@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ConfirmProfileRequest;
 use App\Http\Requests\UploadBiodataRequest;
+use App\Jobs\ProcessBiodataJob;
 use App\Models\DataEntryJob;
 use App\Models\Profile;
 use App\Support\ProfileForm;
@@ -48,6 +49,8 @@ class DataEntryController extends Controller
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
         ]);
+
+        ProcessBiodataJob::dispatch($job);
 
         return redirect()->route('entries.show', $job);
     }

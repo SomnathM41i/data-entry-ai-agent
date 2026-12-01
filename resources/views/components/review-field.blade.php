@@ -58,7 +58,8 @@
         <p class="mt-1.5 text-sm text-missing">{{ $message }}</p>
     @elseif ($state === 'unsure' && filled($info['found'] ?? null))
         <p class="mt-1.5 text-xs text-slate-500" data-hint>
-            Biodata says “{{ $info['found'] }}”. We picked the closest match.
+            Biodata says “{{ $info['found'] }}”.
+            {{ filled($info['value'] ?? null) ? 'We picked the closest match.' : 'Please choose the right option.' }}
         </p>
     @enderror
 </div>
