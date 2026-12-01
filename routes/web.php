@@ -13,6 +13,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/', [DataEntryController::class, 'create'])->name('entries.create');
+    Route::get('/entries', [DataEntryController::class, 'index'])->name('entries.index');
     Route::post('/entries', [DataEntryController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('entries.store');

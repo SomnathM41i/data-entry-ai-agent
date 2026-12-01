@@ -48,4 +48,26 @@ class DataEntryTest extends TestCase
         $this->actingAs($owner)->getJson(route('entries.status', $job))
             ->assertOk()->assertJson(['status' => 'uploaded', 'done' => false]);
     }
+
+    public function test_history_shows_only_own_uploads_unless_admin(): void
+    {
+        $alice = User::factory()->create();
+        $bob = User::factory()->create();
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        foreach ([$alice, $bob] as $owner) {
+            DataEntryJob::create([
+                'user_id' => $owner->id, 'original_name' => "{$owner->name}-biodata.pdf",
+                'file_path' => 'biodata/x.pdf', 'mime_type' => 'application/pdf', 'file_size' => 1,
+            ]);
+        }
+
+        $this->actingAs($alice)->get('/entries')
+            ->assertSee("{$alice->name}-biodata.pdf")
+            ->assertDontSee("{$bob->name}-biodata.pdf");
+
+        $this->actingAs($admin)->get('/entries')
+            ->assertSee("{$alice->name}-biodata.pdf")
+            ->assertSee("{$bob->name}-biodata.pdf");
+    }
 }

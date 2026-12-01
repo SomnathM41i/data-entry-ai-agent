@@ -13,6 +13,23 @@ use Illuminate\Support\Facades\Storage;
 
 class DataEntryController extends Controller
 {
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $status = $request->query('status');
+
+        $jobs = DataEntryJob::query()
+            ->with(['user:id,name', 'profile:id,first_name,middle_name,last_name'])
+            ->when($user->role !== 'admin', fn ($q) => $q->where('user_id', $user->id))
+            ->when(in_array($status, DataEntryJob::STATUSES, true), fn ($q) => $q->where('status', $status))
+            ->when($request->query('q'), fn ($q, $term) => $q->where('original_name', 'like', "%{$term}%"))
+            ->latest()
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('entries.index', ['jobs' => $jobs, 'isAdmin' => $user->role === 'admin']);
+    }
+
     public function create()
     {
         return view('entries.create');

@@ -24,7 +24,16 @@
             </a>
 
             @auth
-                <div class="flex items-center gap-3 text-sm">
+                <div class="flex items-center gap-1 text-sm sm:gap-3">
+                    <nav class="flex items-center gap-1">
+                        @foreach (['entries.create' => 'Upload', 'entries.index' => 'History'] as $route => $label)
+                            <a href="{{ route($route) }}" @class([
+                                'rounded-lg px-3 py-2 font-medium transition',
+                                'bg-slate-100 text-slate-900' => request()->routeIs($route),
+                                'text-slate-600 hover:text-slate-900' => ! request()->routeIs($route),
+                            ])>{{ $label }}</a>
+                        @endforeach
+                    </nav>
                     <span class="hidden text-slate-600 sm:inline">{{ auth()->user()->name }}</span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf

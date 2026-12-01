@@ -15,6 +15,22 @@ class DataEntryJob extends Model
     public const FAILED = 'failed';
     public const DUPLICATE = 'duplicate';
 
+    public const STATUSES = [
+        self::UPLOADED, self::PROCESSING, self::MATCHING, self::EXTRACTED,
+        self::CONFIRMED, self::FAILED, self::DUPLICATE,
+    ];
+
+    /** Label and badge colour shown in the list. */
+    public const STATUS_LABELS = [
+        self::UPLOADED => ['Waiting', 'bg-slate-100 text-slate-700'],
+        self::PROCESSING => ['Reading', 'bg-brand-50 text-brand-700'],
+        self::MATCHING => ['Matching', 'bg-brand-50 text-brand-700'],
+        self::EXTRACTED => ['Needs review', 'bg-amber-50 text-amber-700'],
+        self::CONFIRMED => ['Saved', 'bg-green-50 text-green-700'],
+        self::FAILED => ['Failed', 'bg-red-50 text-red-700'],
+        self::DUPLICATE => ['Duplicate', 'bg-red-50 text-red-700'],
+    ];
+
     protected $fillable = [
         'user_id', 'original_name', 'file_path', 'mime_type', 'file_size', 'status',
         'extracted_data', 'mapped_data', 'final_data', 'profile_id', 'error', 'attempts', 'processed_at',
