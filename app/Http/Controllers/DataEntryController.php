@@ -2,9 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ConfirmProfileRequest;
 use App\Http\Requests\UploadBiodataRequest;
 use App\Models\DataEntryJob;
+use App\Models\Profile;
+use App\Support\ProfileForm;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class DataEntryController extends Controller
 {
@@ -32,9 +37,13 @@ class DataEntryController extends Controller
 
     public function show(Request $request, DataEntryJob $job)
     {
-        abort_unless($job->canBeViewedBy($request->user()), 404);
+        $this->authorizeJob($request, $job);
 
-        return view('entries.show', ['job' => $job]);
+        return match ($job->status) {
+            DataEntryJob::EXTRACTED => redirect()->route('entries.review', $job),
+            DataEntryJob::CONFIRMED => redirect()->route('entries.done', $job),
+            default => view('entries.show', ['job' => $job]),
+        };
     }
 
     /**
@@ -42,12 +51,80 @@ class DataEntryController extends Controller
      */
     public function status(Request $request, DataEntryJob $job)
     {
-        abort_unless($job->canBeViewedBy($request->user()), 404);
+        $this->authorizeJob($request, $job);
 
         return response()->json([
             'status' => $job->status,
             'done' => $job->isDone(),
             'error' => $job->status === DataEntryJob::FAILED ? $job->error : null,
+            'review_url' => $job->status === DataEntryJob::EXTRACTED ? route('entries.review', $job) : null,
         ]);
+    }
+
+    public function review(Request $request, DataEntryJob $job, ProfileForm $form)
+    {
+        $this->authorizeJob($request, $job);
+        abort_unless($job->status === DataEntryJob::EXTRACTED, 404);
+
+        return view('entries.review', [
+            'job' => $job,
+            'sections' => $form->sections(),
+            'options' => $form->options(),
+            'mapped' => $job->mapped_data ?? [],
+        ]);
+    }
+
+    public function confirm(ConfirmProfileRequest $request, DataEntryJob $job, ProfileForm $form)
+    {
+        abort_unless($job->status === DataEntryJob::EXTRACTED, 404);
+
+        $data = $request->validated();
+        [$columns, $details] = $form->split($data);
+
+        DB::transaction(function () use ($job, $request, $data, $columns, $details) {
+            $profile = Profile::create($columns + [
+                'details' => $details ?: null,
+                'created_by' => $request->user()->id,
+            ]);
+
+            $job->update([
+                'status' => DataEntryJob::CONFIRMED,
+                'final_data' => $data,
+                'profile_id' => $profile->id,
+            ]);
+        });
+
+        return redirect()->route('entries.done', $job);
+    }
+
+    public function done(Request $request, DataEntryJob $job)
+    {
+        $this->authorizeJob($request, $job);
+        abort_unless($job->status === DataEntryJob::CONFIRMED && $job->profile, 404);
+
+        return view('entries.done', ['job' => $job, 'profile' => $job->profile]);
+    }
+
+    /**
+     * Streams the original biodata for the preview panel. Files are never public.
+     */
+    public function file(Request $request, DataEntryJob $job)
+    {
+        $this->authorizeJob($request, $job);
+
+        $disk = Storage::disk(config('agent.upload.disk'));
+        abort_unless($disk->exists($job->file_path), 404);
+
+        return $disk->response($job->file_path, $job->original_name, [
+            'Content-Type' => $job->mime_type,
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function authorizeJob(Request $request, DataEntryJob $job): void
+    {
+        // 404 rather than 403, so other people's job IDs aren't confirmed to exist
+        abort_unless($job->canBeViewedBy($request->user()), 404);
     }
 }

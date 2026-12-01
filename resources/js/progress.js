@@ -23,6 +23,11 @@ export function initJobProgress(root) {
             const data = await res.json();
             status = data.status;
             render(root, status, data.error);
+            if (data.review_url) {
+                // Short pause so the user sees the last step tick
+                setTimeout(() => window.location.assign(data.review_url), 800);
+                return;
+            }
             if (data.done) return;
         } catch {
             // Network hiccup: just try again on the next tick.

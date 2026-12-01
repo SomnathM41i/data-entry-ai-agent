@@ -18,4 +18,8 @@ Route::middleware('auth')->group(function () {
         ->name('entries.store');
     Route::get('/entries/{job}', [DataEntryController::class, 'show'])->name('entries.show');
     Route::get('/entries/{job}/status', [DataEntryController::class, 'status'])->name('entries.status');
+    Route::get('/entries/{job}/file', [DataEntryController::class, 'file'])->name('entries.file');
+    Route::get('/entries/{job}/review', [DataEntryController::class, 'review'])->name('entries.review');
+    Route::post('/entries/{job}/confirm', [DataEntryController::class, 'confirm'])->name('entries.confirm');
+    Route::get('/entries/{job}/done', [DataEntryController::class, 'done'])->name('entries.done');
 });
