@@ -23,10 +23,15 @@
                 <span class="font-semibold tracking-tight">Data Entry <span class="text-brand-600">AI</span></span>
             </a>
 
-            {{-- Navigation links are added here as each screen is built --}}
-            @isset($nav)
-                <nav class="flex items-center gap-1 text-sm">{{ $nav }}</nav>
-            @endisset
+            @auth
+                <div class="flex items-center gap-3 text-sm">
+                    <span class="hidden text-slate-600 sm:inline">{{ auth()->user()->name }}</span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="btn-secondary px-3.5 py-2">Sign out</button>
+                    </form>
+                </div>
+            @endauth
         </div>
     </header>
 
