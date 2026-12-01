@@ -48,20 +48,10 @@ class DataEntryController extends Controller
 
     public function create(Request $request, UsageLimit $limits)
     {
-        $models = $this->modelOptions();
-
         return view('entries.create', [
             'remaining' => $limits->remaining($request->user()),
             'limit' => $limits->limitFor($request->user()),
             'blocked' => $limits->blockReason($request->user()),
-            'models' => $models,
-            // Read by upload.js to estimate the cost of the chosen file
-            'estimate' => [
-                'models' => collect($models)->mapWithKeys(fn ($m) => [$m['id'] => ['name' => $m['name'], 'prices' => $m['prices']]]),
-                'tokens' => config('agent.estimate'),
-                'effort' => config('agent.anthropic.effort'),
-                'inr' => config('agent.usd_to_inr'),
-            ],
         ]);
     }
 
@@ -78,7 +68,7 @@ class DataEntryController extends Controller
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
             'file_hash' => hash_file('sha256', $file->getRealPath()),
-            'model' => $request->validated('model') ?? config('agent.anthropic.model'),
+            'model' => config('agent.anthropic.model'),
         ]);
 
         ProcessBiodataJob::dispatch($job);
@@ -210,32 +200,6 @@ class DataEntryController extends Controller
             'Content-Disposition' => 'inline',
             'X-Content-Type-Options' => 'nosniff',
         ]);
-    }
-
-    /**
-     * Models for the upload screen, with typical cost per file type so
-     * people can see what a choice means before uploading.
-     */
-    private function modelOptions(): array
-    {
-        $est = config('agent.estimate');
-        [$outLow, $outHigh] = $est['output'][config('agent.anthropic.effort')] ?? $est['output']['low'];
-
-        $range = fn (string $model, int $input) => [
-            DataEntryJob::priceOf($model, $est['prompt'] + $input, $outLow),
-            DataEntryJob::priceOf($model, $est['prompt'] + $input, $outHigh),
-        ];
-
-        return collect(config('agent.models'))->map(fn ($m, $id) => $m + [
-            'id' => $id,
-            'prices' => config("agent.prices.$id"),
-            'typical' => [
-                'Photo' => $range($id, $est['image']),
-                'PDF, 1 page' => $range($id, $est['pdf_page']),
-                'PDF, 3 pages' => $range($id, $est['pdf_page'] * 3),
-                'Word file' => $range($id, $est['docx']),
-            ],
-        ])->values()->all();
     }
 
     private function authorizeJob(Request $request, DataEntryJob $job): void

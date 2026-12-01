@@ -60,7 +60,6 @@
                 <p class="mt-3 text-sm text-missing">{{ $message }}</p>
             @enderror
 
-            @include('entries.partials.model-picker')
 
             <label class="mt-6 flex items-start gap-3 text-sm text-slate-600">
                 <input type="checkbox" name="consent" value="1" required @checked(old('consent'))

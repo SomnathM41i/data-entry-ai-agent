@@ -9,47 +9,12 @@ return [
         'effort' => env('ANTHROPIC_EFFORT', 'low'),
     ],
 
-    // Models users can pick on the upload screen. ANTHROPIC_MODEL is the default.
-    'models' => [
-        // accuracy / speed are 1-3, shown as bars; colour is a theme name used by the upload view
-        'claude-opus-5-5' => [
-            'name' => 'Opus 5.5', 'badge' => 'Best accuracy', 'colour' => 'violet',
-            'note' => 'Reads handwriting, mixed Marathi/English and messy layouts best.',
-            'accuracy' => 3, 'speed' => 1,
-        ],
-        'claude-sonnet-5-5' => [
-            'name' => 'Sonnet 5.5', 'badge' => 'Balanced', 'colour' => 'sky',
-            'note' => 'Good for clear, typed biodatas at half the price of Opus.',
-            'accuracy' => 2, 'speed' => 2,
-        ],
-        'claude-haiku-5-5' => [
-            'name' => 'Haiku 5.5', 'badge' => 'Lowest cost', 'colour' => 'emerald',
-            'note' => 'Very cheap and fast. Check the results carefully.',
-            'accuracy' => 1, 'speed' => 3,
-        ],
-    ],
-
     // USD per million tokens [input, output], from Anthropic's price list.
     // Update here if prices change.
     'prices' => [
         'claude-opus-5-5' => [4.00, 20.00],
         'claude-sonnet-5-5' => [2.00, 10.00],
         'claude-haiku-5-5' => [0.10, 0.50],
-    ],
-
-    // Rough token counts used only for the price estimate on the upload
-    // screen. Real usage is recorded per upload and shown in History.
-    'estimate' => [
-        'prompt' => 1500,       // instructions + form fields, sent every time
-        'image' => 1600,        // one photo, after it is shrunk
-        'pdf_page' => 2500,     // each PDF page is read as text and as a picture
-        'docx' => 1500,         // a typical biodata as plain text
-        // reply + thinking, [typical low, typical high] per effort level
-        'output' => [
-            'low' => [1000, 2500],
-            'medium' => [2000, 5000],
-            'high' => [4000, 10000],
-        ],
     ],
 
     // Used only to show an approximate rupee figure next to the USD cost
