@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('mime_type', 100);
             $table->unsignedInteger('file_size');
 
-            // uploaded -> processing -> extracted -> confirmed | failed | duplicate
+            // uploaded -> processing -> matching -> extracted -> confirmed | failed | duplicate
             $table->string('status', 20)->default('uploaded')->index();
 
             $table->json('extracted_data')->nullable(); // raw AI output

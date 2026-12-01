@@ -11,13 +11,6 @@
             </p>
         </div>
 
-        @if (session('uploaded'))
-            <div class="mt-8 flex items-start gap-3 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800" role="status">
-                <svg class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.7-9.3a1 1 0 00-1.4-1.4L9 10.6 7.7 9.3a1 1 0 00-1.4 1.4l2 2a1 1 0 001.4 0l4-4z" clip-rule="evenodd"/></svg>
-                <p><span class="font-medium">{{ session('uploaded') }}</span> uploaded successfully.</p>
-            </div>
-        @endif
-
         <form method="POST" action="{{ route('entries.store') }}" enctype="multipart/form-data"
               class="card mt-8 p-6 sm:p-8" data-upload-form>
             @csrf

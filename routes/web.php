@@ -16,4 +16,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/entries', [DataEntryController::class, 'store'])
         ->middleware('throttle:10,1')
         ->name('entries.store');
+    Route::get('/entries/{job}', [DataEntryController::class, 'show'])->name('entries.show');
+    Route::get('/entries/{job}/status', [DataEntryController::class, 'status'])->name('entries.status');
 });

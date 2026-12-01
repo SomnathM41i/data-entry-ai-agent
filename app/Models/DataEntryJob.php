@@ -9,6 +9,7 @@ class DataEntryJob extends Model
 {
     public const UPLOADED = 'uploaded';
     public const PROCESSING = 'processing';
+    public const MATCHING = 'matching';
     public const EXTRACTED = 'extracted';
     public const CONFIRMED = 'confirmed';
     public const FAILED = 'failed';
@@ -39,8 +40,17 @@ class DataEntryJob extends Model
         return $this->belongsTo(Profile::class);
     }
 
-    public function isFinished(): bool
+    /**
+     * True once the agent has stopped working on the file, either
+     * because it is ready for review or because something went wrong.
+     */
+    public function isDone(): bool
     {
-        return in_array($this->status, [self::CONFIRMED, self::FAILED], true);
+        return ! in_array($this->status, [self::UPLOADED, self::PROCESSING, self::MATCHING], true);
+    }
+
+    public function canBeViewedBy(User $user): bool
+    {
+        return $user->role === 'admin' || $this->user_id === $user->id;
     }
 }
