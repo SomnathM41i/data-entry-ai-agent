@@ -137,8 +137,25 @@ class DeployController extends Controller
             $this->listsCheck(),
             $this->matrimonialCheck(),
             ['label' => 'Anthropic API key (optional)', 'ok' => true, 'detail' => filled(config('agent.anthropic.key')) ? 'Set' : 'Not set: uploads need it, the Claude chat connector does not'],
-            ['label' => 'Cron job', 'ok' => $lastCron && now()->diffInMinutes($lastCron, true) < 5, 'detail' => $lastCron ? 'Last run ' . $lastCron->diffForHumans() : 'Never ran. See DEPLOY.md step 8'],
+            $this->cronCheck($lastCron),
         ];
+    }
+
+    /**
+     * Cron runs the worker for website uploads (which need the API key) and
+     * the daily file cleanup. The Claude chat connector works without it.
+     */
+    private function cronCheck($lastCron): array
+    {
+        $running = $lastCron && now()->diffInMinutes($lastCron, true) < 5;
+
+        if ($running) {
+            return ['label' => 'Cron job', 'ok' => true, 'detail' => 'Last run ' . $lastCron->diffForHumans()];
+        }
+
+        return blank(config('agent.anthropic.key'))
+            ? ['label' => 'Cron job (optional)', 'ok' => true, 'detail' => 'Not set up. Only needed for website uploads with an API key']
+            : ['label' => 'Cron job', 'ok' => false, 'detail' => 'Not running, so uploads stay on "Reading". See DEPLOY.md step 8'];
     }
 
     /** Updates pulled with git but not yet applied break saving (e.g. new columns). */
