@@ -32,6 +32,23 @@ class UsageLimit
     }
 
     /**
+     * How many people may be read from an upload that is being processed now.
+     * The upload already holds one slot, so it can always read at least one.
+     */
+    public function peopleAllowed(User $user): int
+    {
+        $left = $this->remaining($user);
+
+        $total = config('agent.limits.daily_total');
+        if ($total > 0) {
+            $usedBySite = DataEntryJob::where('created_at', '>=', today())->where('status', '!=', DataEntryJob::SPLIT)->count();
+            $left = min($left, max(0, $total - $usedBySite));
+        }
+
+        return 1 + $left;
+    }
+
+    /**
      * Why this user can't upload right now, or null if they can.
      */
     public function blockReason(User $user): ?string

@@ -14,6 +14,13 @@
             </p>
         </div>
 
+        @if ($skipped = $job->extracted_data['skipped_for_limit'] ?? 0)
+            <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
+                {{ $skipped }} more {{ Str::plural('biodata', $skipped) }} in this file {{ $skipped === 1 ? 'was' : 'were' }} not read
+                because today's upload limit was reached. Upload the same file again tomorrow to read them. That re-read is free.
+            </div>
+        @endif
+
         @if ($job->extracted_data['more'] ?? false)
             <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="status">
                 This file has more than {{ config('agent.limits.max_people_per_file') }} biodatas. Only the first

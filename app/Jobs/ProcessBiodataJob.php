@@ -7,6 +7,7 @@ use App\Models\DataEntryJob;
 use App\Services\BiodataReader;
 use App\Services\ClaudeExtractor;
 use App\Services\LookupMatcher;
+use App\Support\UsageLimit;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class ProcessBiodataJob implements ShouldQueue
         return [15, 60];
     }
 
-    public function handle(BiodataReader $reader, ClaudeExtractor $extractor, LookupMatcher $matcher): void
+    public function handle(BiodataReader $reader, ClaudeExtractor $extractor, LookupMatcher $matcher, UsageLimit $limits): void
     {
         $this->entry->update(['status' => DataEntryJob::PROCESSING, 'attempts' => $this->attempts()]);
 
@@ -40,12 +41,28 @@ class ProcessBiodataJob implements ShouldQueue
             ->whereNull('parent_id')
             ->whereKeyNot($this->entry->id)
             ->whereNotNull('extracted_data')
-            ->latest()
+            ->oldest() // the first read holds everyone in the file
             ->first() : null;
 
         if ($earlier) {
             [$people, $hadMore] = [$earlier->people(), (bool) ($earlier->extracted_data['more'] ?? false)];
             $this->entry->update(['reused' => true, 'input_tokens' => 0, 'output_tokens' => 0, 'cost_usd' => 0]);
+
+            // In a multi-person file, people already read from an earlier upload
+            // (e.g. before the daily limit stopped it) are not read again
+            if (count($people) > 1) {
+                $done = DataEntryJob::query()
+                    ->whereIn('parent_id', DataEntryJob::where('file_hash', $this->entry->file_hash)->whereNull('parent_id')->select('id'))
+                    ->pluck('person_label')
+                    ->all();
+                $people = array_values(array_filter($people, fn ($p) => ! in_array($p['label'] ?? null, $done, true)));
+
+                if ($people === []) {
+                    $this->fail(new ExtractionFailed('Everyone in this file has already been read. Find them in History.'));
+
+                    return;
+                }
+            }
         } else {
             // The model picked on the upload screen, saved with the entry
             $model = $this->entry->model ?? config('agent.anthropic.model');
@@ -82,9 +99,14 @@ class ProcessBiodataJob implements ShouldQueue
             return;
         }
 
-        // Several biodatas in one file: one entry per person, each reviewed on its own
-        DB::transaction(function () use ($people, $hadMore, $matcher) {
-            foreach ($people as $person) {
+        // Several biodatas in one file: one entry per person, each reviewed on its own.
+        // Only as many people as the daily limit still allows; the rest are skipped.
+        $allowed = $limits->peopleAllowed($this->entry->user);
+        $toRead = array_slice($people, 0, $allowed);
+        $skipped = count($people) - count($toRead);
+
+        DB::transaction(function () use ($people, $toRead, $skipped, $hadMore, $matcher) {
+            foreach ($toRead as $person) {
                 DataEntryJob::create([
                     'user_id' => $this->entry->user_id,
                     'parent_id' => $this->entry->id,
@@ -103,7 +125,8 @@ class ProcessBiodataJob implements ShouldQueue
 
             $this->entry->update([
                 'status' => DataEntryJob::SPLIT,
-                'extracted_data' => ['people' => $people, 'more' => $hadMore],
+                // Everyone is kept here so a later re-upload can still reuse them
+                'extracted_data' => ['people' => $people, 'more' => $hadMore, 'skipped_for_limit' => $skipped],
                 'processed_at' => now(),
             ]);
         });
