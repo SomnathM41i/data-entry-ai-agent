@@ -11,9 +11,22 @@ return [
 
     // Models users can pick on the upload screen. ANTHROPIC_MODEL is the default.
     'models' => [
-        'claude-opus-5-5' => ['name' => 'Opus 5.5', 'note' => 'Most accurate'],
-        'claude-sonnet-5-5' => ['name' => 'Sonnet 5.5', 'note' => 'Good accuracy, half the price'],
-        'claude-haiku-5-5' => ['name' => 'Haiku 5.5', 'note' => 'Cheapest, check results carefully'],
+        // accuracy / speed are 1-3, shown as bars; colour is a theme name used by the upload view
+        'claude-opus-5-5' => [
+            'name' => 'Opus 5.5', 'badge' => 'Best accuracy', 'colour' => 'violet',
+            'note' => 'Reads handwriting, mixed Marathi/English and messy layouts best.',
+            'accuracy' => 3, 'speed' => 1,
+        ],
+        'claude-sonnet-5-5' => [
+            'name' => 'Sonnet 5.5', 'badge' => 'Balanced', 'colour' => 'sky',
+            'note' => 'Good for clear, typed biodatas at half the price of Opus.',
+            'accuracy' => 2, 'speed' => 2,
+        ],
+        'claude-haiku-5-5' => [
+            'name' => 'Haiku 5.5', 'badge' => 'Lowest cost', 'colour' => 'emerald',
+            'note' => 'Very cheap and fast. Check the results carefully.',
+            'accuracy' => 1, 'speed' => 3,
+        ],
     ],
 
     // USD per million tokens [input, output], from Anthropic's price list.

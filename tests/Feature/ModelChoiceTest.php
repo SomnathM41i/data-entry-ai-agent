@@ -27,7 +27,7 @@ class ModelChoiceTest extends TestCase
             ->assertSee('Opus 5.5')
             ->assertSee('Sonnet 5.5')
             ->assertSee('Haiku 5.5')
-            ->assertSee('Typical cost per file type');
+            ->assertSee('Price list and how it');
     }
 
     public function test_chosen_model_is_saved_with_the_upload(): void

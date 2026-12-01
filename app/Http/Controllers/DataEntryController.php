@@ -53,7 +53,7 @@ class DataEntryController extends Controller
             'models' => $models,
             // Read by upload.js to estimate the cost of the chosen file
             'estimate' => [
-                'models' => collect($models)->pluck('prices', 'id'),
+                'models' => collect($models)->mapWithKeys(fn ($m) => [$m['id'] => ['name' => $m['name'], 'prices' => $m['prices']]]),
                 'tokens' => config('agent.estimate'),
                 'effort' => config('agent.anthropic.effort'),
                 'inr' => config('agent.usd_to_inr'),
