@@ -7,6 +7,8 @@ use App\Services\ClaudeExtractor;
 use App\Services\DuplicateChecker;
 use App\Services\PeopleImporter;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -37,18 +39,32 @@ class AddBiodata extends Tool
             array_intersect_key($person, array_flip($allowed)),
         ), $request->get('people'));
 
-        $entry = DataEntryJob::create([
-            'user_id' => $request->user()->id,
-            'source' => DataEntryJob::SOURCE_CLAUDE,
-            'original_name' => $data['file_name'] ?? 'Sent from Claude chat',
-            'file_path' => '',
-            'mime_type' => 'text/plain',
-            'file_size' => 0,
-            'status' => DataEntryJob::MATCHING,
-            'cost_usd' => 0,
-        ]);
+        // All or nothing: if anything fails, no half-saved drafts are left
+        // behind, so Claude can safely send the same people again.
+        try {
+            $entries = DB::transaction(function () use ($request, $data, $people, $importer) {
+                $entry = DataEntryJob::create([
+                    'user_id' => $request->user()->id,
+                    'source' => DataEntryJob::SOURCE_CLAUDE,
+                    'original_name' => $data['file_name'] ?? 'Sent from Claude chat',
+                    'file_path' => '',
+                    'mime_type' => 'text/plain',
+                    'file_size' => 0,
+                    'status' => DataEntryJob::MATCHING,
+                    'cost_usd' => 0,
+                ]);
 
-        $entries = $importer->import($entry, $people);
+                return $importer->import($entry, $people);
+            });
+        } catch (\Throwable $e) {
+            report($e);
+
+            return Response::error(
+                'The app could not save these drafts, and nothing was saved, so it is safe to send them again. '
+                . 'Reason: ' . Str::limit($e->getMessage(), 200)
+                . '. If this keeps happening, the site admin should open /deploy and run "Create / update database tables".'
+            );
+        }
 
         $lines = [count($entries) === 1 ? 'Added 1 draft:' : 'Added ' . count($entries) . ' drafts:'];
         foreach ($entries as $draft) {

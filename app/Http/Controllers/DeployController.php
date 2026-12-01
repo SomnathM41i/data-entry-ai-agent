@@ -23,6 +23,7 @@ class DeployController extends Controller
     private const ACTIONS = [
         'migrate' => 'Create / update database tables',
         'seed' => 'Load dropdown lists',
+        'lists' => 'Copy lists from the matrimonial website',
         'optimize' => 'Speed up (cache config, routes, views)',
         'clear' => 'Clear caches',
         'queue' => 'Process waiting uploads now',
@@ -72,6 +73,7 @@ class DeployController extends Controller
             $output = match ($action) {
                 'migrate' => $this->artisan('migrate', ['--force' => true]),
                 'seed' => $this->artisan('db:seed', ['--class' => LookupSeeder::class, '--force' => true]),
+                'lists' => $this->artisan('matrimonial:sync-lists'),
                 'optimize' => $this->artisan('optimize'),
                 'clear' => $this->artisan('optimize:clear'),
                 'queue' => $this->artisan('queue:work', ['--stop-when-empty' => true, '--tries' => 3, '--max-time' => 50]),
@@ -131,9 +133,56 @@ class DeployController extends Controller
             ['label' => 'Debug mode off', 'ok' => ! config('app.debug'), 'detail' => config('app.debug') ? 'Set APP_DEBUG=false in .env' : 'Off'],
             ['label' => 'Database connection', 'ok' => $this->databaseConnects(), 'detail' => config('database.connections.mysql.database') ?: 'Not set'],
             ['label' => 'Database tables', 'ok' => $this->databaseReady(), 'detail' => $this->databaseReady() ? 'Created' : 'Run "Create / update database tables"'],
-            ['label' => 'Anthropic API key', 'ok' => filled(config('agent.anthropic.key')), 'detail' => filled(config('agent.anthropic.key')) ? 'Set' : 'Add ANTHROPIC_API_KEY to .env'],
+            $this->pendingMigrationsCheck(),
+            $this->listsCheck(),
+            $this->matrimonialCheck(),
+            ['label' => 'Anthropic API key (optional)', 'ok' => true, 'detail' => filled(config('agent.anthropic.key')) ? 'Set' : 'Not set: uploads need it, the Claude chat connector does not'],
             ['label' => 'Cron job', 'ok' => $lastCron && now()->diffInMinutes($lastCron, true) < 5, 'detail' => $lastCron ? 'Last run ' . $lastCron->diffForHumans() : 'Never ran. See DEPLOY.md step 8'],
         ];
+    }
+
+    /** Updates pulled with git but not yet applied break saving (e.g. new columns). */
+    private function pendingMigrationsCheck(): array
+    {
+        if (! $this->databaseReady()) {
+            return ['label' => 'Database up to date', 'ok' => false, 'detail' => 'Create the tables first'];
+        }
+
+        $migrator = app('migrator');
+        $ran = $migrator->getRepository()->getRan();
+        $pending = collect($migrator->getMigrationFiles(database_path('migrations')))->keys()->diff($ran)->count();
+
+        return [
+            'label' => 'Database up to date',
+            'ok' => $pending === 0,
+            'detail' => $pending ? "$pending update(s) waiting. Run \"Create / update database tables\"" : 'Yes',
+        ];
+    }
+
+    private function listsCheck(): array
+    {
+        $count = $this->databaseReady() ? \App\Models\Lookup::count() : 0;
+
+        return [
+            'label' => 'Dropdown lists',
+            'ok' => $count > 0,
+            'detail' => $count ? number_format($count) . ' values' : 'Empty. Run "Copy lists from the matrimonial website" or "Load dropdown lists"',
+        ];
+    }
+
+    private function matrimonialCheck(): array
+    {
+        if (! config('agent.matrimonial.sync')) {
+            return ['label' => 'Matrimonial website', 'ok' => true, 'detail' => 'Not connected (MATRIMONIAL_SYNC=false)'];
+        }
+
+        try {
+            $members = DB::connection('matrimonial')->table('register')->count();
+
+            return ['label' => 'Matrimonial website', 'ok' => true, 'detail' => 'Connected, ' . number_format($members) . ' members'];
+        } catch (Throwable $e) {
+            return ['label' => 'Matrimonial website', 'ok' => false, 'detail' => 'Cannot connect. Check MATRIMONIAL_DB_* in .env (try host "localhost")'];
+        }
     }
 
     private function databaseConnects(): bool

@@ -58,7 +58,7 @@
             <ol class="divide-y divide-slate-100">
                 @foreach ([
                     $step('migrate', 'Safe to run again after every update.'),
-                    $step('seed', 'Religion, caste, education and the other lists. Running it again updates them.'),
+                    $step('lists', 'Religion, caste, education, state and district lists, exactly as the matrimonial website has them. Run again whenever that site changes its lists.'),
                 ] as $i => $item)
                     <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                         <span class="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700">{{ $i + 1 }}</span>
@@ -129,7 +129,7 @@
         <section class="card mt-6">
             <h2 class="border-b border-slate-100 px-5 py-4 font-semibold">Maintenance</h2>
             <div class="divide-y divide-slate-100">
-                @foreach (['clear' => 'Use if a change to .env is not picked up.', 'queue' => 'Runs the background worker once. Useful while the cron job is not set up yet.'] as $action => $hint)
+                @foreach (['clear' => 'Use if a change to .env is not picked up.', 'queue' => 'Runs the background worker once. Useful while the cron job is not set up yet.', 'seed' => 'Built-in starter lists. Only if the matrimonial website is not connected.'] as $action => $hint)
                     <div class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
                         <div class="flex-1">
                             <p class="text-sm font-medium">{{ $actions[$action] }}</p>
